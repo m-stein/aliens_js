@@ -32,10 +32,19 @@ export class Level1 extends GameObject {
      */
     constructor(args) {
         super(new Vector2(0, 0), 'Level1');
+
+        /** @type {AlienWave | null} */
+        this._alienWave = null;
+        /** @type {AsteroidWave | null} */
+        this._asteroidWave = null;
+        /** @type {TurretWave | null} */
+        this._turretWave = null;
+
         this._sequence = new Sequence([
             {
                 ms: 0,
                 fn: () => {
+                    /*
                     this._alienWave = new AlienWave({
                         dstRect: args.dstRect,
                         alienExplosionSfx: args.alienExplosionSfx,
@@ -48,6 +57,7 @@ export class Level1 extends GameObject {
                         onAlienSpawned: this._onAlienSpawned,
                     });
                     this.addChild(this._alienWave);
+                    */
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
                         bulletImg: args.alienBulletImg,
@@ -60,6 +70,7 @@ export class Level1 extends GameObject {
                     this.addChild(this._turretWave);
                 },
             },
+            /*
             {
                 ms: 10000,
                 fn: () => {
@@ -111,6 +122,7 @@ export class Level1 extends GameObject {
                     });
                 },
             },
+            */
         ]);
         this.addChild(this._sequence);
     }
