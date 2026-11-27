@@ -28,6 +28,7 @@ export class Level1 extends GameObject {
      *   orbImg: import('jet/image_file.js').ImageFile
      *   playerImg: import('jet/image_file.js').ImageFile
      *   pressedKeys: Set<string>
+     *   getPlayerCenter: () => Vector2 | null,
      *   asteroidParams: {
      *      image: import('jet/image_file.js').ImageFile,
      *      collider: import('jet/rectangle.js').Rectangle,
@@ -78,6 +79,9 @@ export class Level1 extends GameObject {
                     this._orbWave = new OrbWave({
                         dstRect: args.dstRect,
                         orbImg: args.orbImg,
+                        maxOrbs: 3,
+                        bulletImg: args.alienBulletImg,
+                        getTargetPosition: args.getPlayerCenter,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,
                         minSpawnTimeoutMs: 4000,
@@ -254,6 +258,23 @@ export class Level1 extends GameObject {
                 orb.collider().intersectsWith(player.collider())
             ) {
                 onPlayerCollision();
+            }
+        });
+    }
+
+    /**
+     * @param {import('./player.js').Player | undefined} player
+     * @param {() => void} onPlayerHit
+     */
+    handleOrbBulletInteractions(player = undefined, onPlayerHit = () => {}) {
+        const orbWave = this._orbWave;
+        orbWave?.forEachBullet((bullet) => {
+            if (
+                player?.vulnerable() &&
+                bullet.collider().intersectsWith(player.collider())
+            ) {
+                orbWave.removeBullet(bullet);
+                onPlayerHit();
             }
         });
     }

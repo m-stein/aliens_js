@@ -362,6 +362,7 @@ class Main extends GameObject {
             asteroidParams: asteroidParams,
             playerImg: this._assetMgr.imageAsset('player'),
             pressedKeys: this._pressedKeys,
+            getPlayerCenter: () => this._player?.collider().center ?? null,
         });
         this.addChild(this._level);
         this._score = 0;
@@ -525,6 +526,10 @@ class Main extends GameObject {
                     this._killPlayer
                 );
                 this._level.handleOrbInteractions(
+                    this._player,
+                    this._killPlayer
+                );
+                this._level.handleOrbBulletInteractions(
                     this._player,
                     this._killPlayer
                 );

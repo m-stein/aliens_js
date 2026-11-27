@@ -5,6 +5,7 @@ import { Sprite } from 'jet/sprite.js';
 import { TimedValue } from 'jet/timed_value.js';
 import { createEnum } from 'jet/enum.js';
 import { DRAW_COLLIDERS, DRAW_COLLIDERS_COLOR } from './parameters.js';
+import { OrbBullet } from './orb_bullet.js';
 
 export class Orb extends GameObject {
     static State = createEnum({
@@ -17,8 +18,12 @@ export class Orb extends GameObject {
      * @param {{
      *   envRect: Rectangle,
      *   orbImg: import('jet/image_file.js').ImageFile,
+     *   bulletImg: import('jet/image_file.js').ImageFile,
+     *   getTargetPosition: () => Vector2 | null,
+     *   addBulletFn: (bullet: OrbBullet, elapsedSinceFiredMs: number) => void,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
-     *   explosionImg: import('jet/image_file.js').ImageFile
+     *   explosionImg: import('jet/image_file.js').ImageFile,
+     *   onExplosionStarted?: () => void
      * }} args
      */
     constructor(args) {
@@ -28,6 +33,11 @@ export class Orb extends GameObject {
         this._speed = 100 / 1000;
         this._waitDurationMs = 2000;
         this._waitRemainingMs = 0;
+        this._fireDelayMs = 1000;
+        this._shotPending = false;
+        this._bulletImg = args.bulletImg;
+        this._getTargetPosition = args.getTargetPosition;
+        this._addBulletFn = args.addBulletFn;
         this._orbSprite = new Sprite(args.orbImg, new Vector2(32, 32), 3, 1);
         this._orbFrameIdx = new TimedValue([
             { ms: 100, value: 0 },
@@ -42,6 +52,7 @@ export class Orb extends GameObject {
         this._moveTarget = this._randomPosition();
 
         this._explosionSound = args.explosionSound;
+        this._onExplosionStarted = args.onExplosionStarted;
         this._explosionSprite = new Sprite(
             args.explosionImg,
             new Vector2(32, 32),
@@ -70,9 +81,23 @@ export class Orb extends GameObject {
     _updatePosition(elapsedMs) {
         while (elapsedMs > 0) {
             if (this._waitRemainingMs > 0) {
-                const waitMs = Math.min(elapsedMs, this._waitRemainingMs);
+                const fireAtRemainingMs =
+                    this._waitDurationMs - this._fireDelayMs;
+                const waitMs = Math.min(
+                    elapsedMs,
+                    this._shotPending
+                        ? this._waitRemainingMs - fireAtRemainingMs
+                        : this._waitRemainingMs
+                );
                 this._waitRemainingMs -= waitMs;
                 elapsedMs -= waitMs;
+                if (
+                    this._shotPending &&
+                    this._waitRemainingMs <= fireAtRemainingMs
+                ) {
+                    this._shotPending = false;
+                    this._fireBullet(elapsedMs);
+                }
                 if (this._waitRemainingMs === 0) {
                     this._moveTarget = this._randomPosition();
                 }
@@ -86,6 +111,7 @@ export class Orb extends GameObject {
                 this.position = this._moveTarget.copy();
                 elapsedMs -= travelMs;
                 this._waitRemainingMs = this._waitDurationMs;
+                this._shotPending = true;
             } else {
                 this.position.add(
                     direction.scale((this._speed * elapsedMs) / distance)
@@ -93,6 +119,29 @@ export class Orb extends GameObject {
                 elapsedMs = 0;
             }
         }
+    }
+
+    /**
+     * @param {number} elapsedSinceFiredMs
+     */
+    _fireBullet(elapsedSinceFiredMs) {
+        const targetPosition = this._getTargetPosition();
+        if (!targetPosition) {
+            return;
+        }
+        this._addBulletFn(
+            new OrbBullet({
+                position: new Vector2(
+                    this.position.x + this._orbSprite.frameWidth() / 2,
+                    this.position.y + this._orbSprite.frameHeight() / 2
+                ),
+                envRect: this._envRect,
+                image: this._bulletImg,
+                targetPosition,
+                getTargetPosition: this._getTargetPosition,
+            }),
+            elapsedSinceFiredMs
+        );
     }
 
     /**
@@ -154,6 +203,7 @@ export class Orb extends GameObject {
         this._state = Orb.State.Exploding;
         this._explosionElapsedMs = 0;
         this.addChild(this._explosionSprite);
+        this._onExplosionStarted?.();
 
         const sound = this._explosionSound.htmlElement;
         sound.pause();

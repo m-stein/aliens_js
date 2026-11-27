@@ -2,6 +2,11 @@
 export const DRAW_COLLIDERS = false;
 export const DRAW_COLLIDERS_COLOR = 'rgb(255,0,0)';
 
+/* Orb bullets: pixels/ms, radians/ms, ms */
+export const ORB_BULLET_SPEED = 100 / 1000;
+export const ORB_BULLET_TURN_SPEED = Math.PI / 2 / 1000;
+export const ORB_BULLET_LIFETIME_MS = 5000;
+
 /* Scoring */
 export const SCORE_PER_ALIEN = 6;
 export const SCORE_BONUS_INCR_PER_ALIEN = 4;

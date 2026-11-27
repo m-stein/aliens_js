@@ -9,22 +9,34 @@ export class OrbWave extends GameObject {
      * @param {{
      *   dstRect: import('jet/rectangle.js').Rectangle,
      *   orbImg: import('jet/image_file.js').ImageFile,
+     *   bulletImg: import('jet/image_file.js').ImageFile,
+     *   getTargetPosition: () => Vector2 | null,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   minSpawnTimeoutMs: number,
-     *   maxSpawnTimeoutMs: number
+     *   maxSpawnTimeoutMs: number,
+     *   maxOrbs: number
      * }} args
      */
     constructor(args) {
         super(new Vector2(0, 0), 'OrbWave');
         this._dstRect = args.dstRect;
         this._orbImg = args.orbImg;
+        this._bulletImg = args.bulletImg;
+        this._getTargetPosition = args.getTargetPosition;
         this._explosionSound = args.explosionSound;
         this._explosionImg = args.explosionImg;
         this._minSpawnTimeoutMs = args.minSpawnTimeoutMs;
         this._maxSpawnTimeoutMs = args.maxSpawnTimeoutMs;
+        this._maxOrbs = args.maxOrbs;
+        this._spawnPending = false;
+        this._spawningEnabled = true;
         /** @type {Orb[]} */
         this._orbs = [];
+        /** @type {import('./orb_bullet.js').OrbBullet[]} */
+        this._bullets = [];
+        /** @type {{ bullet: import('./orb_bullet.js').OrbBullet, elapsedMs: number }[]} */
+        this._pendingBullets = [];
         /** @type {(() => void) | null} */
         this._onWindDownFinished = null;
 
@@ -43,6 +55,27 @@ export class OrbWave extends GameObject {
     }
 
     /**
+     * @param {(bullet: import('./orb_bullet.js').OrbBullet) => void} actionFn
+     */
+    forEachBullet(actionFn) {
+        for (let idx = this._bullets.length - 1; idx >= 0; idx--) {
+            actionFn(this._bullets[idx]);
+        }
+    }
+
+    /**
+     * @param {import('./orb_bullet.js').OrbBullet} bullet
+     */
+    removeBullet(bullet) {
+        const idx = this._bullets.indexOf(bullet);
+        if (idx !== -1) {
+            this._bullets.splice(idx, 1);
+        }
+        this.removeChild(bullet);
+        this._finishWindDownIfPossible();
+    }
+
+    /**
      * @param {Orb} orb
      */
     removeOrb = (orb) => {
@@ -51,6 +84,7 @@ export class OrbWave extends GameObject {
             this._orbs.splice(idx, 1);
         }
         this.removeChild(orb);
+        this._trySpawnPendingOrb();
         this._finishWindDownIfPossible();
     };
 
@@ -67,6 +101,9 @@ export class OrbWave extends GameObject {
      * @param {() => void} onFinished
      */
     windDown(onFinished) {
+        this._spawningEnabled = false;
+        this._spawnPending = false;
+        this._spawnTimeout.set(0);
         this.removeChild(this._spawnTimeout);
         this._onWindDownFinished = onFinished;
         this._finishWindDownIfPossible();
@@ -77,6 +114,18 @@ export class OrbWave extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
+        // New shots only advance by the time left after firing in this update.
+        for (const { bullet, elapsedMs } of this._pendingBullets) {
+            bullet.update(elapsedMs);
+            this._bullets.push(bullet);
+            this.addChild(bullet);
+        }
+        this._pendingBullets = [];
+        this.forEachBullet((bullet) => {
+            if (bullet.outOfSight()) {
+                this.removeBullet(bullet);
+            }
+        });
     }
 
     /**
@@ -87,11 +136,28 @@ export class OrbWave extends GameObject {
     }
 
     _spawnOrb = () => {
+        if (!this._spawningEnabled) {
+            return;
+        }
+        const numAliveOrbs = this._orbs.filter((orb) =>
+            orb.vulnerable()
+        ).length;
+        if (numAliveOrbs >= this._maxOrbs) {
+            this._spawnPending = true;
+            return;
+        }
+        this._spawnPending = false;
         const orb = new Orb({
             envRect: this._dstRect,
             orbImg: this._orbImg,
+            bulletImg: this._bulletImg,
+            getTargetPosition: this._getTargetPosition,
+            addBulletFn: (bullet, elapsedMs) => {
+                this._pendingBullets.push({ bullet, elapsedMs });
+            },
             explosionSound: this._explosionSound,
             explosionImg: this._explosionImg,
+            onExplosionStarted: this._trySpawnPendingOrb,
         });
         this._orbs.push(orb);
         this.addChild(orb);
@@ -100,8 +166,19 @@ export class OrbWave extends GameObject {
         );
     };
 
+    _trySpawnPendingOrb = () => {
+        if (this._spawnPending) {
+            this._spawnOrb();
+        }
+    };
+
     _finishWindDownIfPossible() {
-        if (this._onWindDownFinished === null || this._orbs.length > 0) {
+        if (
+            this._onWindDownFinished === null ||
+            this._orbs.length > 0 ||
+            this._bullets.length > 0 ||
+            this._pendingBullets.length > 0
+        ) {
             return;
         }
         const onFinished = this._onWindDownFinished;
