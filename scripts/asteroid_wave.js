@@ -36,11 +36,9 @@ export class AsteroidWave extends GameObject {
         /** @type {(() => void) | null} */
         this._onWindDownFinished = null;
 
-        this._spawnTimeout = new Timeout(
-            this._newSpawnTimeoutMs(),
-            this._spawnAsteroid
-        );
+        this._spawnTimeout = new Timeout(0, this._spawnAsteroid);
         this.addChild(this._spawnTimeout);
+        this._spawnAsteroid();
     }
 
     /**

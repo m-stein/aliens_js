@@ -33,11 +33,9 @@ export class TurretWave extends GameObject {
         /** @type {(() => void) | null} */
         this._onWindDownFinished = null;
 
-        this._spawnTimeout = new Timeout(
-            this._newSpawnTimeoutMs(),
-            this._spawnTurret
-        );
+        this._spawnTimeout = new Timeout(0, this._spawnTurret);
         this.addChild(this._spawnTimeout);
+        this._spawnTurret();
     }
 
     /**

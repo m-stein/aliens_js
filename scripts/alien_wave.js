@@ -64,11 +64,11 @@ export class AlienWave extends GameObject {
         this._onWindDownFinished = null;
 
         this._dstRect = args.dstRect;
-        this._spawnTimeout = new Timeout(
-            this._newSpawnTimeoutMs(),
-            this._activateBurst
-        );
+        this._spawnTimeout = new Timeout(0, this._activateBurst);
         this.addChild(this._spawnTimeout);
+        this._activateBurst();
+        this._spawnAlien();
+        this._burstCount++;
     }
 
     _setNewAlienMovementParams() {
