@@ -37,6 +37,10 @@ export class Turret extends GameObject {
         this._fireIntervalMs = 200;
         this._numHits = 0;
         this._state = Turret.State.Alive;
+        this._initialX = this.position.x;
+        this._horizontalMoveDurationMs = 500;
+        this._horizontalHoldDurationMs = 1000;
+        this._horizontalMoveElapsedMs = 0;
         /** @type {((turret: Turret) => void)} */
         this._explosionFinishedFn = (_turret) => {};
 
@@ -123,6 +127,25 @@ export class Turret extends GameObject {
                 this._turretSprite.goToFrame(this._turretFrameIdx.value());
                 this.position.y += elapsedMs / 100;
 
+                const legDurationMs =
+                    this._horizontalHoldDurationMs +
+                    this._horizontalMoveDurationMs;
+                this._horizontalMoveElapsedMs =
+                    (this._horizontalMoveElapsedMs + elapsedMs) %
+                    (2 * legDurationMs);
+                const moveProgress = Math.max(
+                    0,
+                    ((this._horizontalMoveElapsedMs % legDurationMs) -
+                        this._horizontalHoldDurationMs) /
+                        this._horizontalMoveDurationMs
+                );
+                this.position.x =
+                    this._initialX +
+                    this._turretSprite.frameWidth() *
+                        (this._horizontalMoveElapsedMs < legDurationMs
+                            ? moveProgress
+                            : 1 - moveProgress);
+
                 this._fireRotationElapsedMs =
                     (this._fireRotationElapsedMs + elapsedMs) %
                     this._fireRotationDurationMs;
@@ -208,7 +231,7 @@ export class Turret extends GameObject {
         }
 
         this._numHits++;
-        if (this._numHits < 2) {
+        if (this._numHits < 3) {
             return false;
         }
 

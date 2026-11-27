@@ -131,7 +131,10 @@ export class TurretWave extends GameObject {
         const turret = new Turret({
             envRect: this._dstRect,
             position: new Vector2(
-                randomInt(this._dstRect.left, this._dstRect.right - turretSize),
+                randomInt(
+                    this._dstRect.left,
+                    this._dstRect.right - 2 * turretSize
+                ),
                 this._dstRect.top - turretSize
             ),
             addBulletFn: (bullet) => {
