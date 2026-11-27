@@ -19,6 +19,7 @@ export class Orb extends GameObject {
      *   envRect: Rectangle,
      *   orbImg: import('jet/image_file.js').ImageFile,
      *   bulletImg: import('jet/image_file.js').ImageFile,
+     *   laserSound: import('jet/audio_file.js').AudioFile,
      *   getTargetPosition: () => Vector2 | null,
      *   addBulletFn: (bullet: OrbBullet, elapsedSinceFiredMs: number) => void,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
@@ -36,6 +37,7 @@ export class Orb extends GameObject {
         this._fireDelayMs = 1000;
         this._shotPending = false;
         this._bulletImg = args.bulletImg;
+        this._laserSound = args.laserSound;
         this._getTargetPosition = args.getTargetPosition;
         this._addBulletFn = args.addBulletFn;
         this._orbSprite = new Sprite(args.orbImg, new Vector2(32, 32), 3, 1);
@@ -142,6 +144,10 @@ export class Orb extends GameObject {
             }),
             elapsedSinceFiredMs
         );
+        const sound = this._laserSound.htmlElement;
+        sound.pause();
+        sound.currentTime = 0;
+        sound.play();
     }
 
     /**

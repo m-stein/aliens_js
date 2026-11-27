@@ -10,6 +10,7 @@ export class OrbWave extends GameObject {
      *   dstRect: import('jet/rectangle.js').Rectangle,
      *   orbImg: import('jet/image_file.js').ImageFile,
      *   bulletImg: import('jet/image_file.js').ImageFile,
+     *   laserSound: import('jet/audio_file.js').AudioFile,
      *   getTargetPosition: () => Vector2 | null,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
@@ -23,6 +24,7 @@ export class OrbWave extends GameObject {
         this._dstRect = args.dstRect;
         this._orbImg = args.orbImg;
         this._bulletImg = args.bulletImg;
+        this._laserSound = args.laserSound;
         this._getTargetPosition = args.getTargetPosition;
         this._explosionSound = args.explosionSound;
         this._explosionImg = args.explosionImg;
@@ -151,6 +153,7 @@ export class OrbWave extends GameObject {
             envRect: this._dstRect,
             orbImg: this._orbImg,
             bulletImg: this._bulletImg,
+            laserSound: this._laserSound,
             getTargetPosition: this._getTargetPosition,
             addBulletFn: (bullet, elapsedMs) => {
                 this._pendingBullets.push({ bullet, elapsedMs });

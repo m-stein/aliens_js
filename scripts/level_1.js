@@ -79,6 +79,7 @@ export class Level1 extends GameObject {
                     this._orbWave = new OrbWave({
                         dstRect: args.dstRect,
                         orbImg: args.orbImg,
+                        laserSound: args.alienLaserSfx,
                         maxOrbs: 3,
                         bulletImg: args.alienBulletImg,
                         getTargetPosition: args.getPlayerCenter,
