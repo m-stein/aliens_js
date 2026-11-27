@@ -2,13 +2,16 @@ import { assertNotNull } from 'jet/assertions.js';
 import { AlienWave } from './alien_wave.js';
 import { AsteroidWave } from './asteroid_wave.js';
 import { TurretWave } from './turret_wave.js';
+import { OrbWave } from './orb_wave.js';
 import { Sequence } from './sequence.js';
 import { GameObject } from 'jet/game_object.js';
 import { Vector2 } from 'jet/vector_2.js';
 import {
     SCORE_BONUS_INCR_PER_ALIEN,
+    SCORE_BONUS_INCR_PER_ORB,
     SCORE_BONUS_INCR_PER_TURRET,
     SCORE_PER_ALIEN,
+    SCORE_PER_ORB,
     SCORE_PER_TURRET,
 } from './parameters.js';
 
@@ -22,6 +25,7 @@ export class Level1 extends GameObject {
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   alienBulletImg: import('jet/image_file.js').ImageFile
      *   turretImg: import('jet/image_file.js').ImageFile
+     *   orbImg: import('jet/image_file.js').ImageFile
      *   playerImg: import('jet/image_file.js').ImageFile
      *   pressedKeys: Set<string>
      *   asteroidParams: {
@@ -39,6 +43,8 @@ export class Level1 extends GameObject {
         this._asteroidWave = null;
         /** @type {TurretWave | null} */
         this._turretWave = null;
+        /** @type {OrbWave | null} */
+        this._orbWave = null;
 
         this._sequence = new Sequence([
             {
@@ -57,7 +63,7 @@ export class Level1 extends GameObject {
                         onAlienSpawned: this._onAlienSpawned,
                     });
                     this.addChild(this._alienWave);
-                    */
+
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
                         bulletImg: args.alienBulletImg,
@@ -68,6 +74,16 @@ export class Level1 extends GameObject {
                         maxSpawnTimeoutMs: 40000,
                     });
                     this.addChild(this._turretWave);
+                    */
+                    this._orbWave = new OrbWave({
+                        dstRect: args.dstRect,
+                        orbImg: args.orbImg,
+                        explosionSound: args.alienExplosionSfx,
+                        explosionImg: args.explosionImg,
+                        minSpawnTimeoutMs: 4000,
+                        maxSpawnTimeoutMs: 6000,
+                    });
+                    this.addChild(this._orbWave);
                 },
             },
             /*
@@ -175,6 +191,23 @@ export class Level1 extends GameObject {
         if (hit) {
             return;
         }
+        const orbWave = this._orbWave;
+        if (orbWave) {
+            orbWave.forEachOrb((orb) => {
+                if (hit || !orb.vulnerable()) {
+                    return;
+                }
+                if (bullet.collider().intersectsWith(orb.collider())) {
+                    orb.startExplosion(orbWave.removeOrb);
+                    onHit();
+                    onScored(SCORE_PER_ORB, SCORE_BONUS_INCR_PER_ORB);
+                    hit = true;
+                }
+            });
+        }
+        if (hit) {
+            return;
+        }
         const asteroidWave = this._asteroidWave;
         if (asteroidWave) {
             asteroidWave.forEachAsteroid((asteroid) => {
@@ -207,6 +240,22 @@ export class Level1 extends GameObject {
                 }
             });
         }
+    }
+
+    /**
+     * @param {import('./player.js').Player | undefined} player
+     * @param {() => void} onPlayerCollision
+     */
+    handleOrbInteractions(player = undefined, onPlayerCollision = () => {}) {
+        this._orbWave?.forEachOrb((orb) => {
+            if (
+                player?.vulnerable() &&
+                orb.vulnerable() &&
+                orb.collider().intersectsWith(player.collider())
+            ) {
+                onPlayerCollision();
+            }
+        });
     }
 
     /**

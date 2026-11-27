@@ -1,0 +1,167 @@
+import { GameObject } from 'jet/game_object.js';
+import { Vector2 } from 'jet/vector_2.js';
+import { Rectangle } from 'jet/rectangle.js';
+import { Sprite } from 'jet/sprite.js';
+import { TimedValue } from 'jet/timed_value.js';
+import { createEnum } from 'jet/enum.js';
+import { DRAW_COLLIDERS, DRAW_COLLIDERS_COLOR } from './parameters.js';
+
+export class Orb extends GameObject {
+    static State = createEnum({
+        Alive: 0,
+        Exploding: 1,
+        Destroyed: 2,
+    });
+
+    /**
+     * @param {{
+     *   envRect: Rectangle,
+     *   orbImg: import('jet/image_file.js').ImageFile,
+     *   explosionSound: import('jet/audio_file.js').AudioFile,
+     *   explosionImg: import('jet/image_file.js').ImageFile
+     * }} args
+     */
+    constructor(args) {
+        super(new Vector2(0, 0), 'Orb');
+        this._envRect = args.envRect;
+        this._state = Orb.State.Alive;
+        this._speed = 100 / 1000;
+        this._waitDurationMs = 2000;
+        this._waitRemainingMs = 0;
+        this._orbSprite = new Sprite(args.orbImg, new Vector2(32, 32), 3, 1);
+        this._orbFrameIdx = new TimedValue([
+            { ms: 100, value: 0 },
+            { ms: 100, value: 1 },
+            { ms: 100, value: 2 },
+        ]);
+        this.addChild(this._orbFrameIdx);
+        this.addChild(this._orbSprite);
+
+        this.position = this._randomPosition();
+        this.position.y = this._envRect.top - this._orbSprite.frameHeight();
+        this._moveTarget = this._randomPosition();
+
+        this._explosionSound = args.explosionSound;
+        this._explosionSprite = new Sprite(
+            args.explosionImg,
+            new Vector2(32, 32),
+            21,
+            1
+        );
+        this._explosionElapsedMs = 0;
+        /** @type {(orb: Orb) => void} */
+        this._explosionFinishedFn = (_orb) => {};
+    }
+
+    _randomPosition() {
+        return new Vector2(
+            this._envRect.left +
+                Math.random() *
+                    (this._envRect.width - this._orbSprite.frameWidth()),
+            this._envRect.top +
+                Math.random() *
+                    (this._envRect.height - this._orbSprite.frameHeight())
+        );
+    }
+
+    /**
+     * @param {number} elapsedMs
+     */
+    _updatePosition(elapsedMs) {
+        while (elapsedMs > 0) {
+            if (this._waitRemainingMs > 0) {
+                const waitMs = Math.min(elapsedMs, this._waitRemainingMs);
+                this._waitRemainingMs -= waitMs;
+                elapsedMs -= waitMs;
+                if (this._waitRemainingMs === 0) {
+                    this._moveTarget = this._randomPosition();
+                }
+                continue;
+            }
+
+            const direction = this._moveTarget.copy().subtract(this.position);
+            const distance = direction.length();
+            const travelMs = distance / this._speed;
+            if (travelMs <= elapsedMs) {
+                this.position = this._moveTarget.copy();
+                elapsedMs -= travelMs;
+                this._waitRemainingMs = this._waitDurationMs;
+            } else {
+                this.position.add(
+                    direction.scale((this._speed * elapsedMs) / distance)
+                );
+                elapsedMs = 0;
+            }
+        }
+    }
+
+    /**
+     * @param {number} elapsedMs
+     */
+    update(elapsedMs) {
+        this.updateChildren(elapsedMs);
+        if (this._state === Orb.State.Alive) {
+            this._orbSprite.goToFrame(this._orbFrameIdx.value());
+            this._updatePosition(elapsedMs);
+        } else if (this._state === Orb.State.Exploding) {
+            this._explosionElapsedMs += elapsedMs;
+            const frame = Math.min(
+                20,
+                Math.floor(this._explosionElapsedMs / 30)
+            );
+            this._explosionSprite.goToFrame(frame);
+            if (frame >= 10 && this._children.includes(this._orbSprite)) {
+                this.removeChild(this._orbSprite);
+                this.removeChild(this._orbFrameIdx);
+            }
+            if (frame >= 20) {
+                this.removeChild(this._explosionSprite);
+                this._state = Orb.State.Destroyed;
+                this._explosionFinishedFn(this);
+            }
+        }
+    }
+
+    /**
+     * @param {import('jet/drawing_context.js').DrawingContext} drawingContext
+     */
+    draw(drawingContext) {
+        this.drawChildren(drawingContext);
+        if (DRAW_COLLIDERS) {
+            drawingContext.drawRect(this.collider(), DRAW_COLLIDERS_COLOR);
+        }
+    }
+
+    collider() {
+        if (!this.vulnerable()) {
+            return new Rectangle(new Vector2(0, 0), 0, 0);
+        }
+        return new Rectangle(
+            new Vector2(this.position.x + 5, this.position.y + 6),
+            22,
+            13
+        );
+    }
+
+    /**
+     * @param {(orb: Orb) => void} finishedFn
+     */
+    startExplosion(finishedFn) {
+        if (!this.vulnerable()) {
+            return;
+        }
+        this._explosionFinishedFn = finishedFn;
+        this._state = Orb.State.Exploding;
+        this._explosionElapsedMs = 0;
+        this.addChild(this._explosionSprite);
+
+        const sound = this._explosionSound.htmlElement;
+        sound.pause();
+        sound.currentTime = 0;
+        sound.play();
+    }
+
+    vulnerable() {
+        return this._state === Orb.State.Alive;
+    }
+}

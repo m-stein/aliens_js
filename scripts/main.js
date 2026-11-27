@@ -357,6 +357,8 @@ class Main extends GameObject {
             explosionImg: this._assetMgr.imageAsset('explosion'),
             alienBulletImg: this._assetMgr.imageAsset('alien_bullet'),
             turretImg: this._assetMgr.imageAsset('turret'),
+            // Use the alien spritesheet until the orb artwork is available.
+            orbImg: this._assetMgr.imageAsset('alien'),
             asteroidParams: asteroidParams,
             playerImg: this._assetMgr.imageAsset('player'),
             pressedKeys: this._pressedKeys,
@@ -519,6 +521,10 @@ class Main extends GameObject {
                     this._killPlayer
                 );
                 this._level.handleTurretInteractions(
+                    this._player,
+                    this._killPlayer
+                );
+                this._level.handleOrbInteractions(
                     this._player,
                     this._killPlayer
                 );
