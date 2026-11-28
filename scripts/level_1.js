@@ -24,6 +24,7 @@ export class Level1 extends GameObject {
      *   alienImg: import('jet/image_file.js').ImageFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   alienBulletImg: import('jet/image_file.js').ImageFile
+     *   orbBulletImg: import('jet/image_file.js').ImageFile
      *   turretImg: import('jet/image_file.js').ImageFile
      *   orbImg: import('jet/image_file.js').ImageFile
      *   playerImg: import('jet/image_file.js').ImageFile
@@ -81,7 +82,7 @@ export class Level1 extends GameObject {
                         orbImg: args.orbImg,
                         laserSound: args.alienLaserSfx,
                         maxOrbs: 3,
-                        bulletImg: args.alienBulletImg,
+                        bulletImg: args.orbBulletImg,
                         getTargetPosition: args.getPlayerCenter,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,

@@ -12,17 +12,31 @@ export class AlienBullet extends GameObject {
      * @param {import('jet/image_file.js').ImageFile} image
      * @param {Vector2} heading
      * @param {number} speed
+     * @param {{
+     *   frameSize?: Vector2,
+     *   frameCount?: number,
+     *   frameMs?: number,
+     *   colliderOffset?: Vector2,
+     *   colliderSize?: Vector2
+     * }} appearance
      */
     constructor(
         rifleTip,
         fbHeight,
         image,
         heading = new Vector2(0, 1),
-        speed = 200 / 1000
+        speed = 200 / 1000,
+        {
+            frameSize = new Vector2(8, 8),
+            frameCount = 6,
+            frameMs = 100,
+            colliderOffset = new Vector2(1, 1),
+            colliderSize = new Vector2(6, 6),
+        } = {}
     ) {
         super(rifleTip.copy(), 'AlienBullet');
-        this._width = 8;
-        this._height = 8;
+        this._width = frameSize.x;
+        this._height = frameSize.y;
         this._fbHeight = fbHeight;
         this._speed = heading.copy().scale(speed);
 
@@ -31,19 +45,16 @@ export class AlienBullet extends GameObject {
             rifleTip.y - this._height
         );
 
-        this._colliderOffset = new Vector2(1, 1);
-        this._colliderSize = new Vector2(6, 6);
+        this._colliderOffset = colliderOffset;
+        this._colliderSize = colliderSize;
 
-        this._sprite = new Sprite(image, new Vector2(8, 8), 6, 1);
-        const frameMs = 100;
-        this._frameIdx = new TimedValue([
-            { ms: frameMs, value: 0 },
-            { ms: frameMs, value: 1 },
-            { ms: frameMs, value: 2 },
-            { ms: frameMs, value: 3 },
-            { ms: frameMs, value: 4 },
-            { ms: frameMs, value: 5 },
-        ]);
+        this._sprite = new Sprite(image, frameSize, frameCount, 1);
+        this._frameIdx = new TimedValue(
+            Array.from({ length: frameCount }, (_, value) => ({
+                ms: frameMs,
+                value,
+            }))
+        );
         this.addChild(this._sprite);
         this.addChild(this._frameIdx);
     }

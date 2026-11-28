@@ -21,13 +21,19 @@ export class OrbBullet extends AlienBullet {
             args.targetPosition.y - args.position.y,
             args.targetPosition.x - args.position.x
         );
-        // Reuse the enemy bullet animation until orb bullets get their own sheet.
         super(
             args.position,
             args.envRect.height,
             args.image,
             new Vector2(Math.cos(heading), Math.sin(heading)),
-            ORB_BULLET_SPEED
+            ORB_BULLET_SPEED,
+            {
+                frameSize: new Vector2(12, 12),
+                frameCount: 2,
+                frameMs: 250,
+                colliderOffset: new Vector2(2, 2),
+                colliderSize: new Vector2(8, 8),
+            }
         );
         this._label = 'OrbBullet';
         this.position = new Vector2(
