@@ -7,6 +7,9 @@ import { createEnum } from 'jet/enum.js';
 import { DRAW_COLLIDERS, DRAW_COLLIDERS_COLOR } from './parameters.js';
 import { OrbBullet } from './orb_bullet.js';
 
+const ORB_HOVER_AMPLITUDE = 4;
+const ORB_HOVER_PERIOD_MS = 2000;
+
 export class Orb extends GameObject {
     static State = createEnum({
         Alive: 0,
@@ -55,6 +58,8 @@ export class Orb extends GameObject {
 
         this.position = this._randomPosition();
         this.position.y = this._envRect.top - this._orbSprite.frameHeight();
+        this._basePosition = this.position.copy();
+        this._hoverElapsedMs = 0;
         this._moveTarget = this._randomPosition();
 
         this._explosionSound = args.explosionSound;
@@ -97,6 +102,7 @@ export class Orb extends GameObject {
                 );
                 this._waitRemainingMs -= waitMs;
                 elapsedMs -= waitMs;
+                this._updateHoverPosition(waitMs);
                 if (
                     this._shotPending &&
                     this._waitRemainingMs <= fireAtRemainingMs
@@ -110,21 +116,38 @@ export class Orb extends GameObject {
                 continue;
             }
 
-            const direction = this._moveTarget.copy().subtract(this.position);
+            const direction = this._moveTarget
+                .copy()
+                .subtract(this._basePosition);
             const distance = direction.length();
             const travelMs = distance / this._speed;
             if (travelMs <= elapsedMs) {
-                this.position = this._moveTarget.copy();
+                this._basePosition = this._moveTarget.copy();
+                this._updateHoverPosition(travelMs);
                 elapsedMs -= travelMs;
                 this._waitRemainingMs = this._waitDurationMs;
                 this._shotPending = true;
             } else {
-                this.position.add(
+                this._basePosition.add(
                     direction.scale((this._speed * elapsedMs) / distance)
                 );
+                this._updateHoverPosition(elapsedMs);
                 elapsedMs = 0;
             }
         }
+    }
+
+    /**
+     * @param {number} elapsedMs
+     */
+    _updateHoverPosition(elapsedMs) {
+        this._hoverElapsedMs =
+            (this._hoverElapsedMs + elapsedMs) % ORB_HOVER_PERIOD_MS;
+        this.position = this._basePosition.copy();
+        this.position.y +=
+            Math.sin(
+                (this._hoverElapsedMs / ORB_HOVER_PERIOD_MS) * 2 * Math.PI
+            ) * ORB_HOVER_AMPLITUDE;
     }
 
     /**
