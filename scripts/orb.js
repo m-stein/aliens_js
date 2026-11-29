@@ -40,11 +40,15 @@ export class Orb extends GameObject {
         this._laserSound = args.laserSound;
         this._getTargetPosition = args.getTargetPosition;
         this._addBulletFn = args.addBulletFn;
-        this._orbSprite = new Sprite(args.orbImg, new Vector2(32, 32), 3, 1);
+        this._orbSprite = new Sprite(args.orbImg, new Vector2(32, 32), 7, 1);
         this._orbFrameIdx = new TimedValue([
-            { ms: 100, value: 0 },
-            { ms: 100, value: 1 },
-            { ms: 100, value: 2 },
+            { ms: 1000, value: 0 },
+            { ms: 1000, value: 1 },
+            { ms: 1000, value: 2 },
+            { ms: 1000, value: 3 },
+            { ms: 1000, value: 4 },
+            { ms: 1000, value: 5 },
+            { ms: 1000, value: 6 },
         ]);
         this.addChild(this._orbFrameIdx);
         this.addChild(this._orbSprite);
@@ -192,9 +196,9 @@ export class Orb extends GameObject {
             return new Rectangle(new Vector2(0, 0), 0, 0);
         }
         return new Rectangle(
-            new Vector2(this.position.x + 5, this.position.y + 6),
+            new Vector2(this.position.x + 5, this.position.y + 5),
             22,
-            13
+            22
         );
     }
 

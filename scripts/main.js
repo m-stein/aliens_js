@@ -237,6 +237,7 @@ class Main extends GameObject {
             { id: 'bullet', path: '/images/bullet.png' },
             { id: 'alien', path: '/images/alien.png' },
             { id: 'alien_bullet', path: '/images/alien_bullet.png' },
+            { id: 'orb', path: '/images/orb.png' },
             { id: 'orb_bullet', path: '/images/orb_bullet.png' },
             { id: 'explosion', path: '/images/explosion.png' },
             { id: 'asteroid_0', path: '/images/asteroid_0.png' },
@@ -359,8 +360,7 @@ class Main extends GameObject {
             alienBulletImg: this._assetMgr.imageAsset('alien_bullet'),
             orbBulletImg: this._assetMgr.imageAsset('orb_bullet'),
             turretImg: this._assetMgr.imageAsset('turret'),
-            // Use the alien spritesheet until the orb artwork is available.
-            orbImg: this._assetMgr.imageAsset('alien'),
+            orbImg: this._assetMgr.imageAsset('orb'),
             asteroidParams: asteroidParams,
             playerImg: this._assetMgr.imageAsset('player'),
             pressedKeys: this._pressedKeys,
