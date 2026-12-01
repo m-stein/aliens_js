@@ -314,6 +314,7 @@ class Main extends GameObject {
     _switchToMusic(audioFile) {
         this._tryStopMusic();
         this._music = audioFile.htmlElement;
+        this._music.loop = true;
         this._tryStartMusic();
     }
 
