@@ -1,8 +1,4 @@
-import { assertNotNull } from 'jet/assertions.js';
-import { AlienWave } from './alien_wave.js';
-import { AsteroidWave } from './asteroid_wave.js';
-import { TurretWave } from './turret_wave.js';
-import { OrbWave } from './orb_wave.js';
+import { Boss0 } from './boss_0.js';
 import { Sequence } from './sequence.js';
 import { GameObject } from 'jet/game_object.js';
 import { Vector2 } from 'jet/vector_2.js';
@@ -27,6 +23,7 @@ export class Level1 extends GameObject {
      *   orbBulletImg: import('jet/image_file.js').ImageFile
      *   turretImg: import('jet/image_file.js').ImageFile
      *   orbImg: import('jet/image_file.js').ImageFile
+     *   boss0Img: import('jet/image_file.js').ImageFile
      *   playerImg: import('jet/image_file.js').ImageFile
      *   pressedKeys: Set<string>
      *   getPlayerCenter: () => Vector2 | null,
@@ -39,14 +36,16 @@ export class Level1 extends GameObject {
     constructor(args) {
         super(new Vector2(0, 0), 'Level1');
 
-        /** @type {AlienWave | null} */
+        /** @type {import('./alien_wave.js').AlienWave | null} */
         this._alienWave = null;
-        /** @type {AsteroidWave | null} */
+        /** @type {import('./asteroid_wave.js').AsteroidWave | null} */
         this._asteroidWave = null;
-        /** @type {TurretWave | null} */
+        /** @type {import('./turret_wave.js').TurretWave | null} */
         this._turretWave = null;
-        /** @type {OrbWave | null} */
+        /** @type {import('./orb_wave.js').OrbWave | null} */
         this._orbWave = null;
+        /** @type {Boss0 | null} */
+        this._boss0 = null;
 
         this._sequence = new Sequence([
             {
@@ -76,7 +75,7 @@ export class Level1 extends GameObject {
                         maxSpawnTimeoutMs: 40000,
                     });
                     this.addChild(this._turretWave);
-                    */
+
                     this._orbWave = new OrbWave({
                         dstRect: args.dstRect,
                         orbImg: args.orbImg,
@@ -90,6 +89,12 @@ export class Level1 extends GameObject {
                         maxSpawnTimeoutMs: 6000,
                     });
                     this.addChild(this._orbWave);
+                    */
+                    this._boss0 = new Boss0({
+                        envRect: args.dstRect,
+                        bossImg: args.boss0Img,
+                    });
+                    this.addChild(this._boss0);
                 },
             },
             /*
