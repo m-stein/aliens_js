@@ -50,14 +50,32 @@ export class Boss0 extends GameObject {
             args.envRect.top - this._bossSprite.frameHeight() + BOSS_0_CENTER_Y;
         this._hoverElapsedMs = 0;
         this._updateHoverPosition(0);
-        this._moveTarget = this._randomPosition();
+        this._moveTarget = this._randomPosition(this._basePosition);
     }
 
-    _randomPosition() {
-        return new Vector2(
+    /**
+     * @param {Vector2 | null} previousTarget
+     */
+    _randomPosition(previousTarget = null) {
+        const target = new Vector2(
             this._targetRect.left + Math.random() * this._targetRect.width,
             this._targetRect.top + Math.random() * this._targetRect.height
         );
+        if (previousTarget) {
+            const minDistanceX = this._targetRect.width / 2;
+            let deltaX = target.x - previousTarget.x;
+            if (Math.abs(deltaX) < minDistanceX) {
+                deltaX = deltaX < 0 ? -minDistanceX : minDistanceX;
+            }
+            target.x = previousTarget.x + deltaX;
+            if (
+                target.x < this._targetRect.left ||
+                target.x > this._targetRect.right
+            ) {
+                target.x = previousTarget.x - deltaX;
+            }
+        }
+        return target;
     }
 
     /**
@@ -71,7 +89,7 @@ export class Boss0 extends GameObject {
                 elapsedMs -= waitMs;
                 this._updateHoverPosition(waitMs);
                 if (this._waitRemainingMs === 0) {
-                    this._moveTarget = this._randomPosition();
+                    this._moveTarget = this._randomPosition(this._moveTarget);
                 }
                 continue;
             }
