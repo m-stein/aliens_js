@@ -537,6 +537,10 @@ class Main extends GameObject {
                     this._player,
                     this._killPlayer
                 );
+                this._level.handleBoss0BulletInteractions(
+                    this._player,
+                    this._killPlayer
+                );
                 if (this._statusBar.numLives() == 0) {
                     this._goFromLevelToGameOver();
                 }

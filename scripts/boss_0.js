@@ -2,6 +2,7 @@ import { GameObject } from 'jet/game_object.js';
 import { Vector2 } from 'jet/vector_2.js';
 import { Rectangle } from 'jet/rectangle.js';
 import { Sprite } from 'jet/sprite.js';
+import { AlienBullet } from './alien_bullet.js';
 
 const BOSS_0_CENTER_X = 64;
 const BOSS_0_CENTER_Y = 48;
@@ -9,16 +10,26 @@ const BOSS_0_TARGET_OFFSET_X = 17;
 const BOSS_0_TARGET_OFFSET_Y = 7;
 const BOSS_0_HOVER_AMPLITUDE = 12;
 const BOSS_0_HOVER_PERIOD_MS = 2000;
+const BOSS_0_FIRE_INTERVAL_MS = 200;
+const BOSS_0_RIFLE_TIP_OFFSETS = [new Vector2(27, 80), new Vector2(101, 80)];
 
 export class Boss0 extends GameObject {
     /**
      * @param {{
      *   envRect: Rectangle,
      *   bossImg: import('jet/image_file.js').ImageFile,
+     *   bulletImg: import('jet/image_file.js').ImageFile,
+     *   laserSound: import('jet/audio_file.js').AudioFile,
      * }} args
      */
     constructor(args) {
         super(new Vector2(0, 0), 'Boss0');
+        this._envRect = args.envRect;
+        this._bulletImg = args.bulletImg;
+        this._laserSound = args.laserSound;
+        /** @type {AlienBullet[]} */
+        this._bullets = [];
+        this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
         this._speed = 100 / 1000;
         this._waitDurationMs = 2000;
         this._waitRemainingMs = 0;
@@ -70,18 +81,64 @@ export class Boss0 extends GameObject {
                 .subtract(this._basePosition);
             const distance = direction.length();
             const travelMs = distance / this._speed;
-            if (travelMs <= elapsedMs) {
+            const moveMs = Math.min(elapsedMs, travelMs, this._fireRemainingMs);
+            if (travelMs <= moveMs) {
                 this._basePosition = this._moveTarget.copy();
-                this._updateHoverPosition(travelMs);
-                elapsedMs -= travelMs;
-                this._waitRemainingMs = this._waitDurationMs;
             } else {
                 this._basePosition.add(
-                    direction.scale((this._speed * elapsedMs) / distance)
+                    direction.scale((this._speed * moveMs) / distance)
                 );
-                this._updateHoverPosition(elapsedMs);
-                elapsedMs = 0;
             }
+            this._updateHoverPosition(moveMs);
+            elapsedMs -= moveMs;
+            this._fireRemainingMs -= moveMs;
+            if (this._fireRemainingMs === 0) {
+                this._fireBullets(elapsedMs);
+                this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
+            }
+            if (travelMs <= moveMs) {
+                this._waitRemainingMs = this._waitDurationMs;
+                this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
+            }
+        }
+    }
+
+    /**
+     * @param {number} elapsedSinceFiredMs
+     */
+    _fireBullets(elapsedSinceFiredMs) {
+        for (const offset of BOSS_0_RIFLE_TIP_OFFSETS) {
+            const bullet = new AlienBullet(
+                this.position.copy().add(offset),
+                this._envRect.bottom,
+                this._bulletImg
+            );
+            // New bullets only advance by the time left after firing.
+            bullet.update(elapsedSinceFiredMs);
+            this._bullets.push(bullet);
+        }
+        const sound = this._laserSound.htmlElement;
+        sound.pause();
+        sound.currentTime = 0;
+        sound.play();
+    }
+
+    /**
+     * @param {(bullet: AlienBullet) => void} actionFn
+     */
+    forEachBullet(actionFn) {
+        for (let idx = this._bullets.length - 1; idx >= 0; idx--) {
+            actionFn(this._bullets[idx]);
+        }
+    }
+
+    /**
+     * @param {AlienBullet} bullet
+     */
+    removeBullet(bullet) {
+        const idx = this._bullets.indexOf(bullet);
+        if (idx !== -1) {
+            this._bullets.splice(idx, 1);
         }
     }
 
@@ -109,7 +166,13 @@ export class Boss0 extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
+        this.forEachBullet((bullet) => bullet.update(elapsedMs));
         this._updatePosition(elapsedMs);
+        this.forEachBullet((bullet) => {
+            if (bullet.outOfSight()) {
+                this.removeBullet(bullet);
+            }
+        });
     }
 
     /**
@@ -117,5 +180,7 @@ export class Boss0 extends GameObject {
      */
     draw(drawingContext) {
         this.drawChildren(drawingContext);
+        // Bullets use world positions, independent of the moving boss sprite.
+        this.forEachBullet((bullet) => bullet.draw(drawingContext));
     }
 }

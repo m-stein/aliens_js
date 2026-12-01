@@ -93,6 +93,8 @@ export class Level1 extends GameObject {
                     this._boss0 = new Boss0({
                         envRect: args.dstRect,
                         bossImg: args.boss0Img,
+                        bulletImg: args.alienBulletImg,
+                        laserSound: args.alienLaserSfx,
                     });
                     this.addChild(this._boss0);
                 },
@@ -281,6 +283,23 @@ export class Level1 extends GameObject {
                 bullet.collider().intersectsWith(player.collider())
             ) {
                 orbWave.removeBullet(bullet);
+                onPlayerHit();
+            }
+        });
+    }
+
+    /**
+     * @param {import('./player.js').Player | undefined} player
+     * @param {() => void} onPlayerHit
+     */
+    handleBoss0BulletInteractions(player = undefined, onPlayerHit = () => {}) {
+        const boss0 = this._boss0;
+        boss0?.forEachBullet((bullet) => {
+            if (
+                player?.vulnerable() &&
+                bullet.collider().intersectsWith(player.collider())
+            ) {
+                boss0.removeBullet(bullet);
                 onPlayerHit();
             }
         });
