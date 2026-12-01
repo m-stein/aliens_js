@@ -10,8 +10,8 @@ const BOSS_0_TARGET_OFFSET_X = 17;
 const BOSS_0_TARGET_OFFSET_Y = 7;
 const BOSS_0_HOVER_AMPLITUDE = 12;
 const BOSS_0_HOVER_PERIOD_MS = 2000;
-const BOSS_0_FIRE_INTERVAL_MS = 200;
-const BOSS_0_RIFLE_TIP_OFFSETS = [new Vector2(27, 80), new Vector2(101, 80)];
+const BOSS_0_FIRE_INTERVAL_MS = 250;
+const BOSS_0_RIFLE_TIP_OFFSETS = [new Vector2(27, 84), new Vector2(101, 84)];
 
 export class Boss0 extends GameObject {
     /**
