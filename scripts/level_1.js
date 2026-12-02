@@ -221,6 +221,12 @@ export class Level1 extends GameObject {
         if (hit) {
             return;
         }
+        const boss0 = this._boss0;
+        if (boss0 && bullet.collider().intersectsWith(boss0.collider())) {
+            boss0.hit();
+            onHit();
+            return;
+        }
         const asteroidWave = this._asteroidWave;
         if (asteroidWave) {
             asteroidWave.forEachAsteroid((asteroid) => {

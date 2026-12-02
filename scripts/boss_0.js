@@ -3,6 +3,7 @@ import { Vector2 } from 'jet/vector_2.js';
 import { Rectangle } from 'jet/rectangle.js';
 import { Sprite } from 'jet/sprite.js';
 import { AlienBullet } from './alien_bullet.js';
+import { DRAW_COLLIDERS, DRAW_COLLIDERS_COLOR } from './parameters.js';
 
 const BOSS_0_CENTER_X = 64;
 const BOSS_0_CENTER_Y = 48;
@@ -11,6 +12,8 @@ const BOSS_0_TARGET_OFFSET_Y = 7;
 const BOSS_0_HOVER_AMPLITUDE = 12;
 const BOSS_0_HOVER_PERIOD_MS = 2000;
 const BOSS_0_FIRE_INTERVAL_MS = 250;
+const BOSS_0_HIT_DURATION_MS = 600;
+const BOSS_0_HIT_FRAME_MS = 1000 / 10;
 const BOSS_0_RIFLE_TIP_OFFSETS = [new Vector2(27, 84), new Vector2(101, 84)];
 
 export class Boss0 extends GameObject {
@@ -30,6 +33,7 @@ export class Boss0 extends GameObject {
         /** @type {AlienBullet[]} */
         this._bullets = [];
         this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
+        this._hitRemainingMs = 0;
         this._speed = 100 / 1000;
         this._waitDurationMs = 2000;
         this._waitRemainingMs = 0;
@@ -41,7 +45,7 @@ export class Boss0 extends GameObject {
             args.envRect.width - BOSS_0_TARGET_OFFSET_X,
             args.envRect.height / 2 - BOSS_0_TARGET_OFFSET_Y
         );
-        this._bossSprite = new Sprite(args.bossImg, new Vector2(128, 96), 1, 1);
+        this._bossSprite = new Sprite(args.bossImg, new Vector2(128, 96), 2, 1);
         this.addChild(this._bossSprite);
 
         // Movement uses the center; position is the sprite's top-left corner.
@@ -161,6 +165,38 @@ export class Boss0 extends GameObject {
     }
 
     /**
+     * @returns {Rectangle}
+     */
+    collider() {
+        return new Rectangle(
+            this.position.copy().add(new Vector2(56, 52)),
+            14,
+            14
+        );
+    }
+
+    hit() {
+        this._hitRemainingMs = BOSS_0_HIT_DURATION_MS;
+        this._bossSprite.goToFrame(1);
+    }
+
+    /**
+     * @param {number} elapsedMs
+     */
+    _updateHitAnimation(elapsedMs) {
+        if (this._hitRemainingMs === 0) {
+            return;
+        }
+        this._hitRemainingMs = Math.max(0, this._hitRemainingMs - elapsedMs);
+        const hitElapsedMs = BOSS_0_HIT_DURATION_MS - this._hitRemainingMs;
+        const frameIdx =
+            this._hitRemainingMs > 0
+                ? 1 - (Math.floor(hitElapsedMs / BOSS_0_HIT_FRAME_MS) % 2)
+                : 0;
+        this._bossSprite.goToFrame(frameIdx);
+    }
+
+    /**
      * @param {number} elapsedMs
      */
     _updateHoverPosition(elapsedMs) {
@@ -184,6 +220,7 @@ export class Boss0 extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
+        this._updateHitAnimation(elapsedMs);
         this.forEachBullet((bullet) => bullet.update(elapsedMs));
         this._updatePosition(elapsedMs);
         this.forEachBullet((bullet) => {
@@ -198,6 +235,9 @@ export class Boss0 extends GameObject {
      */
     draw(drawingContext) {
         this.drawChildren(drawingContext);
+        if (DRAW_COLLIDERS) {
+            drawingContext.drawRect(this.collider(), DRAW_COLLIDERS_COLOR);
+        }
         // Bullets use world positions, independent of the moving boss sprite.
         this.forEachBullet((bullet) => bullet.draw(drawingContext));
     }
