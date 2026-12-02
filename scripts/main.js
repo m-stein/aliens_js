@@ -357,6 +357,7 @@ class Main extends GameObject {
             dstRect: this._canvasRect,
             alienLaserSfx: this._assetMgr.audioAsset('alien_laser'),
             alienExplosionSfx: this._assetMgr.audioAsset('alien_explosion'),
+            playerExplosionSfx: this._assetMgr.audioAsset('player_explosion'),
             alienImg: this._assetMgr.imageAsset('alien'),
             explosionImg: this._assetMgr.imageAsset('explosion'),
             alienBulletImg: this._assetMgr.imageAsset('alien_bullet'),

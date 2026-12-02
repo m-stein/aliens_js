@@ -17,6 +17,7 @@ export class Level1 extends GameObject {
      *   dstRect: import('jet/rectangle.js').Rectangle,
      *   alienLaserSfx: import('jet/audio_file.js').AudioFile,
      *   alienExplosionSfx: import('jet/audio_file.js').AudioFile,
+     *   playerExplosionSfx: import('jet/audio_file.js').AudioFile,
      *   alienImg: import('jet/image_file.js').ImageFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   alienBulletImg: import('jet/image_file.js').ImageFile
@@ -95,6 +96,7 @@ export class Level1 extends GameObject {
                         bossImg: args.boss0Img,
                         bulletImg: args.alienBulletImg,
                         laserSound: args.alienLaserSfx,
+                        explosionSound: args.playerExplosionSfx,
                     });
                     this.addChild(this._boss0);
                 },

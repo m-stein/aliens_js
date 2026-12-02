@@ -23,6 +23,7 @@ export class Boss0 extends GameObject {
      *   bossImg: import('jet/image_file.js').ImageFile,
      *   bulletImg: import('jet/image_file.js').ImageFile,
      *   laserSound: import('jet/audio_file.js').AudioFile,
+     *   explosionSound: import('jet/audio_file.js').AudioFile,
      * }} args
      */
     constructor(args) {
@@ -30,6 +31,7 @@ export class Boss0 extends GameObject {
         this._envRect = args.envRect;
         this._bulletImg = args.bulletImg;
         this._laserSound = args.laserSound;
+        this._explosionSound = args.explosionSound;
         /** @type {AlienBullet[]} */
         this._bullets = [];
         this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
@@ -178,6 +180,10 @@ export class Boss0 extends GameObject {
     hit() {
         this._hitRemainingMs = BOSS_0_HIT_DURATION_MS;
         this._bossSprite.goToFrame(1);
+        const sound = this._explosionSound.htmlElement;
+        sound.pause();
+        sound.currentTime = 0;
+        sound.play();
     }
 
     /**
