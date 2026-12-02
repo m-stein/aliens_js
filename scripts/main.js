@@ -410,12 +410,26 @@ class Main extends GameObject {
         this._playerBullets = [];
     }
 
+    _onPlayerExplosionEnded = () => {
+        this._switchToMusic(this._assetMgr.audioAsset('game_over'));
+    };
+
     _goFromLevelToGameOver() {
         assertNotNull(this._player);
         this.removeChild(this._player);
         this._player = null;
         this._enterGameOver();
-        this._switchToMusic(this._assetMgr.audioAsset('game_over'));
+        this._tryStopMusic();
+        this._music = null;
+        this._assetMgr
+            .audioAsset('player_explosion')
+            .htmlElement.addEventListener(
+                'ended',
+                this._onPlayerExplosionEnded,
+                {
+                    once: true,
+                }
+            );
     }
 
     _goFromLevelToMainMenu() {
@@ -427,6 +441,12 @@ class Main extends GameObject {
     }
 
     _goFromGameOverToMainMenu() {
+        this._assetMgr
+            .audioAsset('player_explosion')
+            .htmlElement.removeEventListener(
+                'ended',
+                this._onPlayerExplosionEnded
+            );
         this._removeCommonLevelObjects();
         assertNotNull(this._gameOver);
         this.removeChild(this._gameOver);
