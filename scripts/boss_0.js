@@ -3,6 +3,7 @@ import { Vector2 } from 'jet/vector_2.js';
 import { Rectangle } from 'jet/rectangle.js';
 import { Sprite } from 'jet/sprite.js';
 import { AlienBullet } from './alien_bullet.js';
+import { LifeBar } from './life_bar.js';
 import { DRAW_COLLIDERS, DRAW_COLLIDERS_COLOR } from './parameters.js';
 
 const BOSS_0_CENTER_X = 64;
@@ -14,6 +15,7 @@ const BOSS_0_HOVER_PERIOD_MS = 2000;
 const BOSS_0_FIRE_INTERVAL_MS = 250;
 const BOSS_0_HIT_DURATION_MS = 600;
 const BOSS_0_HIT_FRAME_MS = 1000 / 10;
+const BOSS_0_DAMAGE_PER_HIT = 2;
 const BOSS_0_RIFLE_TIP_OFFSETS = [new Vector2(27, 84), new Vector2(101, 84)];
 
 export class Boss0 extends GameObject {
@@ -36,6 +38,7 @@ export class Boss0 extends GameObject {
         this._bullets = [];
         this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
         this._hitRemainingMs = 0;
+        this._lifePercentage = 100;
         this._speed = 100 / 1000;
         this._waitDurationMs = 2000;
         this._waitRemainingMs = 0;
@@ -48,6 +51,8 @@ export class Boss0 extends GameObject {
             args.envRect.height / 2 - BOSS_0_TARGET_OFFSET_Y
         );
         this._bossSprite = new Sprite(args.bossImg, new Vector2(128, 96), 2, 1);
+        this._lifeBar = new LifeBar(args.envRect, () => this._lifePercentage);
+        this.addChild(this._lifeBar);
         this.addChild(this._bossSprite);
 
         // Movement uses the center; position is the sprite's top-left corner.
@@ -178,6 +183,10 @@ export class Boss0 extends GameObject {
     }
 
     hit() {
+        this._lifePercentage = Math.max(
+            0,
+            this._lifePercentage - BOSS_0_DAMAGE_PER_HIT
+        );
         this._hitRemainingMs = BOSS_0_HIT_DURATION_MS;
         this._bossSprite.goToFrame(1);
         const sound = this._explosionSound.htmlElement;
