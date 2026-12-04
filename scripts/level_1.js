@@ -224,7 +224,7 @@ export class Level1 extends GameObject {
             return;
         }
         const boss0 = this._boss0;
-        if (boss0 && bullet.collider().intersectsWith(boss0.collider())) {
+        if (boss0 && bullet.collider().intersectsWith(boss0.hitbox())) {
             boss0.hit();
             onHit();
             return;
@@ -294,6 +294,21 @@ export class Level1 extends GameObject {
                 onPlayerHit();
             }
         });
+    }
+
+    /**
+     * @param {import('./player.js').Player | undefined} player
+     * @param {() => void} onPlayerCollision
+     */
+    handleBoss0Interactions(player = undefined, onPlayerCollision = () => {}) {
+        const boss0 = this._boss0;
+        if (
+            player?.vulnerable() &&
+            boss0 &&
+            boss0.collider().intersectsWith(player.collider())
+        ) {
+            onPlayerCollision();
+        }
     }
 
     /**

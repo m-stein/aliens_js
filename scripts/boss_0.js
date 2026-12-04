@@ -176,6 +176,17 @@ export class Boss0 extends GameObject {
      */
     collider() {
         return new Rectangle(
+            this.position.copy().add(new Vector2(14, 31)),
+            100,
+            33
+        );
+    }
+
+    /**
+     * @returns {Rectangle}
+     */
+    hitbox() {
+        return new Rectangle(
             this.position.copy().add(new Vector2(56, 52)),
             14,
             14
@@ -252,6 +263,7 @@ export class Boss0 extends GameObject {
         this.drawChildren(drawingContext);
         if (DRAW_COLLIDERS) {
             drawingContext.drawRect(this.collider(), DRAW_COLLIDERS_COLOR);
+            drawingContext.drawRect(this.hitbox(), DRAW_COLLIDERS_COLOR);
         }
         // Bullets use world positions, independent of the moving boss sprite.
         this.forEachBullet((bullet) => bullet.draw(drawingContext));

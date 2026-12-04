@@ -559,6 +559,10 @@ class Main extends GameObject {
                     this._player,
                     this._killPlayer
                 );
+                this._level.handleBoss0Interactions(
+                    this._player,
+                    this._killPlayer
+                );
                 this._level.handleBoss0BulletInteractions(
                     this._player,
                     this._killPlayer
