@@ -38,7 +38,6 @@ export class OrbBullet extends AlienBullet {
             args.position.x - this._width / 2,
             args.position.y - this._height / 2
         );
-        this._envRect = args.envRect;
         this._getTargetPosition = args.getTargetPosition;
         this._movementSpeed = args.speed;
         this._turnSpeed = args.turnSpeed;
@@ -77,12 +76,6 @@ export class OrbBullet extends AlienBullet {
     }
 
     outOfSight() {
-        return (
-            this._ageMs >= ORB_BULLET_LIFETIME_MS ||
-            this.position.x + this._width <= this._envRect.left ||
-            this.position.x >= this._envRect.right ||
-            this.position.y + this._height <= this._envRect.top ||
-            this.position.y >= this._envRect.bottom
-        );
+        return this._ageMs >= ORB_BULLET_LIFETIME_MS;
     }
 }
