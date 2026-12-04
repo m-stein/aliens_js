@@ -1,10 +1,6 @@
 import { Vector2 } from 'jet/vector_2.js';
 import { AlienBullet } from './alien_bullet.js';
-import {
-    ORB_BULLET_LIFETIME_MS,
-    ORB_BULLET_SPEED,
-    ORB_BULLET_TURN_SPEED,
-} from './parameters.js';
+import { ORB_BULLET_LIFETIME_MS } from './parameters.js';
 
 export class OrbBullet extends AlienBullet {
     /**
@@ -12,6 +8,8 @@ export class OrbBullet extends AlienBullet {
      *   position: Vector2,
      *   envRect: import('jet/rectangle.js').Rectangle,
      *   image: import('jet/image_file.js').ImageFile,
+     *   speed: number,
+     *   turnSpeed: number,
      *   targetPosition: Vector2,
      *   getTargetPosition: () => Vector2 | null
      * }} args
@@ -26,7 +24,7 @@ export class OrbBullet extends AlienBullet {
             args.envRect.height,
             args.image,
             new Vector2(Math.cos(heading), Math.sin(heading)),
-            ORB_BULLET_SPEED,
+            args.speed,
             {
                 frameSize: new Vector2(12, 12),
                 frameCount: 2,
@@ -42,6 +40,8 @@ export class OrbBullet extends AlienBullet {
         );
         this._envRect = args.envRect;
         this._getTargetPosition = args.getTargetPosition;
+        this._movementSpeed = args.speed;
+        this._turnSpeed = args.turnSpeed;
         this._ageMs = 0;
         this._heading = heading;
     }
@@ -62,7 +62,7 @@ export class OrbBullet extends AlienBullet {
                     Math.sin(targetHeading - this._heading),
                     Math.cos(targetHeading - this._heading)
                 );
-                const maxTurn = ORB_BULLET_TURN_SPEED * elapsedMs;
+                const maxTurn = this._turnSpeed * elapsedMs;
                 this._heading += Math.max(
                     -maxTurn,
                     Math.min(maxTurn, angleDifference)
@@ -70,8 +70,8 @@ export class OrbBullet extends AlienBullet {
             }
         }
         this._speed = new Vector2(
-            Math.cos(this._heading) * ORB_BULLET_SPEED,
-            Math.sin(this._heading) * ORB_BULLET_SPEED
+            Math.cos(this._heading) * this._movementSpeed,
+            Math.sin(this._heading) * this._movementSpeed
         );
         super.update(elapsedMs);
     }

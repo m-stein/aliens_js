@@ -95,6 +95,8 @@ export class Level1 extends GameObject {
                         envRect: args.dstRect,
                         bossImg: args.boss0Img,
                         bulletImg: args.alienBulletImg,
+                        orbBulletImg: args.orbBulletImg,
+                        getTargetPosition: args.getPlayerCenter,
                         laserSound: args.alienLaserSfx,
                         explosionSound: args.playerExplosionSfx,
                     });

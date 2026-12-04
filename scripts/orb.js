@@ -4,7 +4,12 @@ import { Rectangle } from 'jet/rectangle.js';
 import { Sprite } from 'jet/sprite.js';
 import { TimedValue } from 'jet/timed_value.js';
 import { createEnum } from 'jet/enum.js';
-import { DRAW_COLLIDERS, DRAW_COLLIDERS_COLOR } from './parameters.js';
+import {
+    DRAW_COLLIDERS,
+    DRAW_COLLIDERS_COLOR,
+    ORB_BULLET_SPEED,
+    ORB_BULLET_TURN_SPEED,
+} from './parameters.js';
 import { OrbBullet } from './orb_bullet.js';
 
 const ORB_HOVER_AMPLITUDE = 4;
@@ -166,6 +171,8 @@ export class Orb extends GameObject {
                 ),
                 envRect: this._envRect,
                 image: this._bulletImg,
+                speed: ORB_BULLET_SPEED,
+                turnSpeed: ORB_BULLET_TURN_SPEED,
                 targetPosition,
                 getTargetPosition: this._getTargetPosition,
             }),

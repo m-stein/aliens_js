@@ -3,8 +3,14 @@ import { Vector2 } from 'jet/vector_2.js';
 import { Rectangle } from 'jet/rectangle.js';
 import { Sprite } from 'jet/sprite.js';
 import { AlienBullet } from './alien_bullet.js';
+import { OrbBullet } from './orb_bullet.js';
 import { LifeBar } from './life_bar.js';
-import { DRAW_COLLIDERS, DRAW_COLLIDERS_COLOR } from './parameters.js';
+import {
+    DRAW_COLLIDERS,
+    DRAW_COLLIDERS_COLOR,
+    ORB_BULLET_SPEED,
+    ORB_BULLET_TURN_SPEED,
+} from './parameters.js';
 
 const BOSS_0_CENTER_X = 64;
 const BOSS_0_CENTER_Y = 48;
@@ -17,6 +23,16 @@ const BOSS_0_HIT_DURATION_MS = 600;
 const BOSS_0_HIT_FRAME_MS = 1000 / 10;
 const BOSS_0_DAMAGE_PER_HIT = 2;
 const BOSS_0_RIFLE_TIP_OFFSETS = [new Vector2(27, 84), new Vector2(101, 84)];
+const BOSS_0_PHASE_2_LIFE_PERCENTAGE = (100 * 2) / 3;
+const BOSS_0_PHASE_2_WAIT_MS = 4000;
+const BOSS_0_HOMING_FIRE_DELAY_MS = 1000;
+const BOSS_0_HOMING_FIRE_INTERVAL_MS = 250;
+const BOSS_0_HOMING_SHOTS_PER_BURST = 3;
+const BOSS_0_HOMING_TIP_OFFSETS = [new Vector2(27, 67), new Vector2(101, 67)];
+const BOSS_0_HOMING_MIN_SPEED = ORB_BULLET_SPEED;
+const BOSS_0_HOMING_MAX_SPEED = ORB_BULLET_SPEED * 2;
+const BOSS_0_HOMING_MIN_TURN_SPEED = ORB_BULLET_TURN_SPEED * 0.75;
+const BOSS_0_HOMING_MAX_TURN_SPEED = ORB_BULLET_TURN_SPEED * 1.25;
 
 export class Boss0 extends GameObject {
     /**
@@ -24,6 +40,8 @@ export class Boss0 extends GameObject {
      *   envRect: Rectangle,
      *   bossImg: import('jet/image_file.js').ImageFile,
      *   bulletImg: import('jet/image_file.js').ImageFile,
+     *   orbBulletImg: import('jet/image_file.js').ImageFile,
+     *   getTargetPosition: () => Vector2 | null,
      *   laserSound: import('jet/audio_file.js').AudioFile,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
      * }} args
@@ -32,6 +50,8 @@ export class Boss0 extends GameObject {
         super(new Vector2(0, 0), 'Boss0');
         this._envRect = args.envRect;
         this._bulletImg = args.bulletImg;
+        this._orbBulletImg = args.orbBulletImg;
+        this._getTargetPosition = args.getTargetPosition;
         this._laserSound = args.laserSound;
         this._explosionSound = args.explosionSound;
         /** @type {AlienBullet[]} */
@@ -39,6 +59,9 @@ export class Boss0 extends GameObject {
         this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
         this._hitRemainingMs = 0;
         this._lifePercentage = 100;
+        this._phase2 = false;
+        this._homingShotsRemaining = 0;
+        this._homingFireRemainingMs = 0;
         this._speed = 100 / 1000;
         this._waitDurationMs = 2000;
         this._waitRemainingMs = 0;
@@ -95,10 +118,25 @@ export class Boss0 extends GameObject {
     _updatePosition(elapsedMs) {
         while (elapsedMs > 0) {
             if (this._waitRemainingMs > 0) {
-                const waitMs = Math.min(elapsedMs, this._waitRemainingMs);
+                const waitMs = Math.min(
+                    elapsedMs,
+                    this._waitRemainingMs,
+                    this._homingShotsRemaining > 0
+                        ? this._homingFireRemainingMs
+                        : Infinity
+                );
                 this._waitRemainingMs -= waitMs;
                 elapsedMs -= waitMs;
                 this._updateHoverPosition(waitMs);
+                if (this._homingShotsRemaining > 0) {
+                    this._homingFireRemainingMs -= waitMs;
+                    if (this._homingFireRemainingMs === 0) {
+                        this._fireHomingBullets(elapsedMs);
+                        this._homingShotsRemaining--;
+                        this._homingFireRemainingMs =
+                            BOSS_0_HOMING_FIRE_INTERVAL_MS;
+                    }
+                }
                 if (this._waitRemainingMs === 0) {
                     this._moveTarget = this._randomPosition(this._moveTarget);
                 }
@@ -128,6 +166,10 @@ export class Boss0 extends GameObject {
             if (travelMs <= moveMs) {
                 this._waitRemainingMs = this._waitDurationMs;
                 this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
+                if (this._phase2) {
+                    this._homingShotsRemaining = BOSS_0_HOMING_SHOTS_PER_BURST;
+                    this._homingFireRemainingMs = BOSS_0_HOMING_FIRE_DELAY_MS;
+                }
             }
         }
     }
@@ -143,6 +185,41 @@ export class Boss0 extends GameObject {
                 this._bulletImg
             );
             // New bullets only advance by the time left after firing.
+            bullet.update(elapsedSinceFiredMs);
+            this._bullets.push(bullet);
+        }
+        const sound = this._laserSound.htmlElement;
+        sound.pause();
+        sound.currentTime = 0;
+        sound.play();
+    }
+
+    /**
+     * @param {number} elapsedSinceFiredMs
+     */
+    _fireHomingBullets(elapsedSinceFiredMs) {
+        const targetPosition = this._getTargetPosition();
+        if (!targetPosition) {
+            return;
+        }
+        for (const offset of BOSS_0_HOMING_TIP_OFFSETS) {
+            const position = this.position.copy().add(offset);
+            const bullet = new OrbBullet({
+                position,
+                envRect: this._envRect,
+                image: this._orbBulletImg,
+                speed:
+                    BOSS_0_HOMING_MIN_SPEED +
+                    Math.random() *
+                        (BOSS_0_HOMING_MAX_SPEED - BOSS_0_HOMING_MIN_SPEED),
+                turnSpeed:
+                    BOSS_0_HOMING_MIN_TURN_SPEED +
+                    Math.random() *
+                        (BOSS_0_HOMING_MAX_TURN_SPEED -
+                            BOSS_0_HOMING_MIN_TURN_SPEED),
+                targetPosition,
+                getTargetPosition: this._getTargetPosition,
+            });
             bullet.update(elapsedSinceFiredMs);
             this._bullets.push(bullet);
         }
@@ -198,6 +275,22 @@ export class Boss0 extends GameObject {
             0,
             this._lifePercentage - BOSS_0_DAMAGE_PER_HIT
         );
+        if (
+            !this._phase2 &&
+            this._lifePercentage <= BOSS_0_PHASE_2_LIFE_PERCENTAGE
+        ) {
+            this._phase2 = true;
+            if (this._waitRemainingMs > 0) {
+                const waitedMs = this._waitDurationMs - this._waitRemainingMs;
+                this._waitRemainingMs = BOSS_0_PHASE_2_WAIT_MS - waitedMs;
+                this._homingShotsRemaining = BOSS_0_HOMING_SHOTS_PER_BURST;
+                this._homingFireRemainingMs = Math.max(
+                    0,
+                    BOSS_0_HOMING_FIRE_DELAY_MS - waitedMs
+                );
+            }
+            this._waitDurationMs = BOSS_0_PHASE_2_WAIT_MS;
+        }
         this._hitRemainingMs = BOSS_0_HIT_DURATION_MS;
         this._bossSprite.goToFrame(1);
         const sound = this._explosionSound.htmlElement;
