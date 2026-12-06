@@ -241,6 +241,7 @@ class Main extends GameObject {
             { id: 'orb_bullet', path: '/images/orb_bullet.png' },
             { id: 'boss_0', path: '/images/boss_0.png' },
             { id: 'explosion', path: '/images/explosion.png' },
+            { id: 'grenade_explosion', path: '/images/grenade_explosion.png' },
             { id: 'asteroid_0', path: '/images/asteroid_0.png' },
             { id: 'asteroid_1', path: '/images/asteroid_1.png' },
             { id: 'asteroid_2', path: '/images/asteroid_2.png' },
@@ -257,6 +258,8 @@ class Main extends GameObject {
             { id: 'player_explosion', path: '/sounds/player_explosion.wav' },
             { id: 'alien_laser', path: '/sounds/alien_laser.wav' },
             { id: 'alien_explosion', path: '/sounds/alien_explosion.wav' },
+            { id: 'grenade_explosion', path: '/sounds/grenade_explosion.wav' },
+            { id: 'grenade_fall', path: '/sounds/grenade_fall.wav' },
         ]);
         this._assetMgr.loadAssets(this._onAssetsLoaded);
     }
@@ -358,8 +361,11 @@ class Main extends GameObject {
             alienLaserSfx: this._assetMgr.audioAsset('alien_laser'),
             alienExplosionSfx: this._assetMgr.audioAsset('alien_explosion'),
             playerExplosionSfx: this._assetMgr.audioAsset('player_explosion'),
+            grenadeExplosionSfx: this._assetMgr.audioAsset('grenade_explosion'),
+            grenadeFallSfx: this._assetMgr.audioAsset('grenade_fall'),
             alienImg: this._assetMgr.imageAsset('alien'),
             explosionImg: this._assetMgr.imageAsset('explosion'),
+            grenadeExplosionImg: this._assetMgr.imageAsset('grenade_explosion'),
             alienBulletImg: this._assetMgr.imageAsset('alien_bullet'),
             orbBulletImg: this._assetMgr.imageAsset('orb_bullet'),
             turretImg: this._assetMgr.imageAsset('turret'),
@@ -564,6 +570,10 @@ class Main extends GameObject {
                     this._killPlayer
                 );
                 this._level.handleBoss0BulletInteractions(
+                    this._player,
+                    this._killPlayer
+                );
+                this._level.handleBoss0GrenadeInteractions(
                     this._player,
                     this._killPlayer
                 );

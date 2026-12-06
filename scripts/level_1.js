@@ -18,8 +18,11 @@ export class Level1 extends GameObject {
      *   alienLaserSfx: import('jet/audio_file.js').AudioFile,
      *   alienExplosionSfx: import('jet/audio_file.js').AudioFile,
      *   playerExplosionSfx: import('jet/audio_file.js').AudioFile,
+     *   grenadeExplosionSfx: import('jet/audio_file.js').AudioFile,
+     *   grenadeFallSfx: import('jet/audio_file.js').AudioFile,
      *   alienImg: import('jet/image_file.js').ImageFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
+     *   grenadeExplosionImg: import('jet/image_file.js').ImageFile,
      *   alienBulletImg: import('jet/image_file.js').ImageFile
      *   orbBulletImg: import('jet/image_file.js').ImageFile
      *   turretImg: import('jet/image_file.js').ImageFile
@@ -96,9 +99,13 @@ export class Level1 extends GameObject {
                         bossImg: args.boss0Img,
                         bulletImg: args.alienBulletImg,
                         orbBulletImg: args.orbBulletImg,
+                        grenadeExplosionImg: args.grenadeExplosionImg,
+                        grenadeExplosionSound: args.grenadeExplosionSfx,
+                        grenadeFallSound: args.grenadeFallSfx,
                         getTargetPosition: args.getPlayerCenter,
                         laserSound: args.alienLaserSfx,
                         explosionSound: args.playerExplosionSfx,
+                        initialLifePercentage: 30,
                     });
                     this.addChild(this._boss0);
                 },
@@ -311,6 +318,22 @@ export class Level1 extends GameObject {
         ) {
             onPlayerCollision();
         }
+    }
+
+    /**
+     * @param {import('./player.js').Player | undefined} player
+     * @param {() => void} onPlayerHit
+     */
+    handleBoss0GrenadeInteractions(player = undefined, onPlayerHit = () => {}) {
+        this._boss0?.forEachGrenade((grenade) => {
+            const collider = grenade.collider();
+            if (
+                player?.vulnerable() &&
+                collider?.intersectsWith(player.collider())
+            ) {
+                onPlayerHit();
+            }
+        });
     }
 
     /**

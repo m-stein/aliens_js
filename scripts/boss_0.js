@@ -5,6 +5,8 @@ import { Sprite } from 'jet/sprite.js';
 import { AlienBullet } from './alien_bullet.js';
 import { OrbBullet } from './orb_bullet.js';
 import { LifeBar } from './life_bar.js';
+import { Grenade } from './grenade.js';
+import { randomInt } from 'jet/math.js';
 import {
     DRAW_COLLIDERS,
     DRAW_COLLIDERS_COLOR,
@@ -25,6 +27,12 @@ const BOSS_0_DAMAGE_PER_HIT = 2;
 const BOSS_0_RIFLE_TIP_OFFSETS = [new Vector2(27, 84), new Vector2(101, 84)];
 const BOSS_0_PHASE_2_LIFE_PERCENTAGE = (100 * 2) / 3;
 const BOSS_0_PHASE_2_WAIT_MS = 4000;
+const BOSS_0_PHASE_3_LIFE_PERCENTAGE = 100 / 3;
+const BOSS_0_GRENADE_MIN_INTERVAL_MS = 3000;
+const BOSS_0_GRENADE_MAX_INTERVAL_MS = 6000;
+const BOSS_0_GRENADES_PER_BURST = 3;
+const BOSS_0_GRENADE_BURST_INTERVAL_MS = 180;
+const BOSS_0_GRENADE_SPREAD_RADIUS = 48;
 const BOSS_0_HOMING_FIRE_DELAY_MS = 1000;
 const BOSS_0_HOMING_FIRE_INTERVAL_MS = 250;
 const BOSS_0_HOMING_SHOTS_PER_BURST = 3;
@@ -41,9 +49,13 @@ export class Boss0 extends GameObject {
      *   bossImg: import('jet/image_file.js').ImageFile,
      *   bulletImg: import('jet/image_file.js').ImageFile,
      *   orbBulletImg: import('jet/image_file.js').ImageFile,
+     *   grenadeExplosionImg: import('jet/image_file.js').ImageFile,
+     *   grenadeExplosionSound: import('jet/audio_file.js').AudioFile,
+     *   grenadeFallSound: import('jet/audio_file.js').AudioFile,
      *   getTargetPosition: () => Vector2 | null,
      *   laserSound: import('jet/audio_file.js').AudioFile,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
+     *   initialLifePercentage?: number,
      * }} args
      */
     constructor(args) {
@@ -51,15 +63,23 @@ export class Boss0 extends GameObject {
         this._envRect = args.envRect;
         this._bulletImg = args.bulletImg;
         this._orbBulletImg = args.orbBulletImg;
+        this._grenadeExplosionImg = args.grenadeExplosionImg;
+        this._grenadeExplosionSound = args.grenadeExplosionSound;
+        this._grenadeFallSound = args.grenadeFallSound;
         this._getTargetPosition = args.getTargetPosition;
         this._laserSound = args.laserSound;
         this._explosionSound = args.explosionSound;
         /** @type {AlienBullet[]} */
         this._bullets = [];
+        /** @type {Grenade[]} */
+        this._grenades = [];
         this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
         this._hitRemainingMs = 0;
-        this._lifePercentage = 100;
+        this._lifePercentage = args.initialLifePercentage ?? 100;
         this._phase2 = false;
+        this._phase3 = false;
+        this._grenadeFireRemainingMs = 0;
+        this._grenadeShotsRemaining = 0;
         this._homingShotsRemaining = 0;
         this._homingFireRemainingMs = 0;
         this._speed = 100 / 1000;
@@ -85,6 +105,7 @@ export class Boss0 extends GameObject {
         this._hoverElapsedMs = 0;
         this._updateHoverPosition(0);
         this._moveTarget = this._randomPosition(this._basePosition);
+        this._updatePhases();
     }
 
     /**
@@ -249,6 +270,76 @@ export class Boss0 extends GameObject {
     }
 
     /**
+     * @returns {number}
+     */
+    _newGrenadeInterval() {
+        return randomInt(
+            BOSS_0_GRENADE_MIN_INTERVAL_MS,
+            BOSS_0_GRENADE_MAX_INTERVAL_MS + 1
+        );
+    }
+
+    /**
+     * @param {(grenade: Grenade) => void} actionFn
+     */
+    forEachGrenade(actionFn) {
+        for (let idx = this._grenades.length - 1; idx >= 0; idx--) {
+            actionFn(this._grenades[idx]);
+        }
+    }
+
+    /**
+     * @param {number} elapsedMs
+     */
+    _updateGrenades(elapsedMs) {
+        for (let idx = this._grenades.length - 1; idx >= 0; idx--) {
+            const grenade = this._grenades[idx];
+            grenade.update(elapsedMs);
+            if (grenade.finished()) {
+                this._grenades.splice(idx, 1);
+            }
+        }
+        if (!this._phase3) {
+            return;
+        }
+        this._grenadeFireRemainingMs -= elapsedMs;
+        while (this._grenadeFireRemainingMs <= 0) {
+            if (this._grenadeShotsRemaining === 0) {
+                this._grenadeShotsRemaining = BOSS_0_GRENADES_PER_BURST;
+            }
+            const targetPosition = this._getTargetPosition();
+            if (targetPosition) {
+                const angle = Math.random() * 2 * Math.PI;
+                const radius =
+                    Math.sqrt(Math.random()) * BOSS_0_GRENADE_SPREAD_RADIUS;
+                const grenadePosition = targetPosition
+                    .copy()
+                    .add(
+                        new Vector2(
+                            Math.cos(angle) * radius,
+                            Math.sin(angle) * radius
+                        )
+                    );
+                const grenade = new Grenade(
+                    grenadePosition,
+                    this._grenadeExplosionImg,
+                    this._grenadeExplosionSound,
+                    this._grenadeFallSound
+                );
+                grenade.update(-this._grenadeFireRemainingMs);
+                if (!grenade.finished()) {
+                    this._grenades.push(grenade);
+                }
+            }
+            this._grenadeShotsRemaining--;
+            this._grenadeFireRemainingMs +=
+                this._grenadeShotsRemaining > 0
+                    ? BOSS_0_GRENADE_BURST_INTERVAL_MS
+                    : this._newGrenadeInterval();
+        }
+    }
+
+    /**
      * @returns {Rectangle}
      */
     collider() {
@@ -270,11 +361,7 @@ export class Boss0 extends GameObject {
         );
     }
 
-    hit() {
-        this._lifePercentage = Math.max(
-            0,
-            this._lifePercentage - BOSS_0_DAMAGE_PER_HIT
-        );
+    _updatePhases() {
         if (
             !this._phase2 &&
             this._lifePercentage <= BOSS_0_PHASE_2_LIFE_PERCENTAGE
@@ -291,6 +378,21 @@ export class Boss0 extends GameObject {
             }
             this._waitDurationMs = BOSS_0_PHASE_2_WAIT_MS;
         }
+        if (
+            !this._phase3 &&
+            this._lifePercentage <= BOSS_0_PHASE_3_LIFE_PERCENTAGE
+        ) {
+            this._phase3 = true;
+            this._grenadeFireRemainingMs = this._newGrenadeInterval();
+        }
+    }
+
+    hit() {
+        this._lifePercentage = Math.max(
+            0,
+            this._lifePercentage - BOSS_0_DAMAGE_PER_HIT
+        );
+        this._updatePhases();
         this._hitRemainingMs = BOSS_0_HIT_DURATION_MS;
         this._bossSprite.goToFrame(1);
         const sound = this._explosionSound.htmlElement;
@@ -342,6 +444,7 @@ export class Boss0 extends GameObject {
         this._updateHitAnimation(elapsedMs);
         this.forEachBullet((bullet) => bullet.update(elapsedMs));
         this._updatePosition(elapsedMs);
+        this._updateGrenades(elapsedMs);
         this.forEachBullet((bullet) => {
             if (bullet.outOfSight()) {
                 this.removeBullet(bullet);
@@ -360,5 +463,7 @@ export class Boss0 extends GameObject {
         }
         // Bullets use world positions, independent of the moving boss sprite.
         this.forEachBullet((bullet) => bullet.draw(drawingContext));
+        // Grenades stay at their world positions while the boss moves.
+        this.forEachGrenade((grenade) => grenade.draw(drawingContext));
     }
 }
