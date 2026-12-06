@@ -1,0 +1,4 @@
+Author: Little Robot Sound Factory
+Collection: Sci-Fi Sound Effects Library (https://opengameart.org/content/sci-fi-sound-effects-library)
+File: Wav\Laser\Laser_05.wav
+License: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
