@@ -260,6 +260,10 @@ class Main extends GameObject {
             { id: 'alien_explosion', path: '/sounds/alien_explosion.wav' },
             { id: 'grenade_explosion', path: '/sounds/grenade_explosion.wav' },
             { id: 'grenade_fall', path: '/sounds/grenade_fall.wav' },
+            {
+                id: 'orb_bullet_humming',
+                path: '/sounds/orb_bullet_humming.wav',
+            },
         ]);
         this._assetMgr.loadAssets(this._onAssetsLoaded);
     }
@@ -363,6 +367,8 @@ class Main extends GameObject {
             playerExplosionSfx: this._assetMgr.audioAsset('player_explosion'),
             grenadeExplosionSfx: this._assetMgr.audioAsset('grenade_explosion'),
             grenadeFallSfx: this._assetMgr.audioAsset('grenade_fall'),
+            orbBulletHummingSfx:
+                this._assetMgr.audioAsset('orb_bullet_humming'),
             alienImg: this._assetMgr.imageAsset('alien'),
             explosionImg: this._assetMgr.imageAsset('explosion'),
             grenadeExplosionImg: this._assetMgr.imageAsset('grenade_explosion'),
@@ -409,6 +415,7 @@ class Main extends GameObject {
         this._bonus = null;
         this._score = null;
         assertNotNull(this._level);
+        this._level.stopSounds();
         this.removeChild(this._level);
         this._level = null;
         for (const bullet of this._playerBullets) {

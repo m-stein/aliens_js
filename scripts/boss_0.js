@@ -52,6 +52,7 @@ export class Boss0 extends GameObject {
      *   grenadeExplosionImg: import('jet/image_file.js').ImageFile,
      *   grenadeExplosionSound: import('jet/audio_file.js').AudioFile,
      *   grenadeFallSound: import('jet/audio_file.js').AudioFile,
+     *   homingSound: import('jet/audio_file.js').AudioFile,
      *   getTargetPosition: () => Vector2 | null,
      *   laserSound: import('jet/audio_file.js').AudioFile,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
@@ -66,6 +67,13 @@ export class Boss0 extends GameObject {
         this._grenadeExplosionImg = args.grenadeExplosionImg;
         this._grenadeExplosionSound = args.grenadeExplosionSound;
         this._grenadeFallSound = args.grenadeFallSound;
+        this._homingSound = /** @type {HTMLAudioElement} */ (
+            args.homingSound.htmlElement.cloneNode(true)
+        );
+        this._homingSound.volume = args.homingSound.htmlElement.volume;
+        this._homingSound.muted = args.homingSound.htmlElement.muted;
+        this._homingSound.loop = true;
+        this._homingSoundPlaying = false;
         this._getTargetPosition = args.getTargetPosition;
         this._laserSound = args.laserSound;
         this._explosionSound = args.explosionSound;
@@ -244,6 +252,7 @@ export class Boss0 extends GameObject {
             bullet.update(elapsedSinceFiredMs);
             this._bullets.push(bullet);
         }
+        this._updateHomingSound();
         const sound = this._laserSound.htmlElement;
         sound.pause();
         sound.currentTime = 0;
@@ -266,7 +275,30 @@ export class Boss0 extends GameObject {
         const idx = this._bullets.indexOf(bullet);
         if (idx !== -1) {
             this._bullets.splice(idx, 1);
+            this._updateHomingSound();
         }
+    }
+
+    _updateHomingSound() {
+        const hasHomingBullet = this._bullets.some(
+            (bullet) => bullet instanceof OrbBullet
+        );
+        if (hasHomingBullet === this._homingSoundPlaying) {
+            return;
+        }
+        if (hasHomingBullet) {
+            this._homingSoundPlaying = true;
+            // Removing the last bullet can interrupt a pending play request.
+            this._homingSound.play().catch(() => {});
+        } else {
+            this.stopSounds();
+        }
+    }
+
+    stopSounds() {
+        this._homingSound.pause();
+        this._homingSound.currentTime = 0;
+        this._homingSoundPlaying = false;
     }
 
     /**

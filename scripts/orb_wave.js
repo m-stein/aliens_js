@@ -10,6 +10,7 @@ export class OrbWave extends GameObject {
      *   dstRect: import('jet/rectangle.js').Rectangle,
      *   orbImg: import('jet/image_file.js').ImageFile,
      *   bulletImg: import('jet/image_file.js').ImageFile,
+     *   bulletSound: import('jet/audio_file.js').AudioFile,
      *   laserSound: import('jet/audio_file.js').AudioFile,
      *   getTargetPosition: () => Vector2 | null,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
@@ -24,6 +25,14 @@ export class OrbWave extends GameObject {
         this._dstRect = args.dstRect;
         this._orbImg = args.orbImg;
         this._bulletImg = args.bulletImg;
+        // The wave owns its loop independently of Boss0 and other waves.
+        this._bulletSound = /** @type {HTMLAudioElement} */ (
+            args.bulletSound.htmlElement.cloneNode(true)
+        );
+        this._bulletSound.volume = args.bulletSound.htmlElement.volume;
+        this._bulletSound.muted = args.bulletSound.htmlElement.muted;
+        this._bulletSound.loop = true;
+        this._bulletSoundPlaying = false;
         this._laserSound = args.laserSound;
         this._getTargetPosition = args.getTargetPosition;
         this._explosionSound = args.explosionSound;
@@ -72,9 +81,30 @@ export class OrbWave extends GameObject {
         const idx = this._bullets.indexOf(bullet);
         if (idx !== -1) {
             this._bullets.splice(idx, 1);
+            this._updateBulletSound();
         }
         this.removeChild(bullet);
         this._finishWindDownIfPossible();
+    }
+
+    _updateBulletSound() {
+        const hasBullets = this._bullets.length > 0;
+        if (hasBullets === this._bulletSoundPlaying) {
+            return;
+        }
+        if (hasBullets) {
+            this._bulletSoundPlaying = true;
+            // Removing the last bullet can interrupt a pending play request.
+            this._bulletSound.play().catch(() => {});
+        } else {
+            this.stopSounds();
+        }
+    }
+
+    stopSounds() {
+        this._bulletSound.pause();
+        this._bulletSound.currentTime = 0;
+        this._bulletSoundPlaying = false;
     }
 
     /**
@@ -128,6 +158,7 @@ export class OrbWave extends GameObject {
                 this.removeBullet(bullet);
             }
         });
+        this._updateBulletSound();
     }
 
     /**

@@ -20,6 +20,7 @@ export class Level1 extends GameObject {
      *   playerExplosionSfx: import('jet/audio_file.js').AudioFile,
      *   grenadeExplosionSfx: import('jet/audio_file.js').AudioFile,
      *   grenadeFallSfx: import('jet/audio_file.js').AudioFile,
+     *   orbBulletHummingSfx: import('jet/audio_file.js').AudioFile,
      *   alienImg: import('jet/image_file.js').ImageFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   grenadeExplosionImg: import('jet/image_file.js').ImageFile,
@@ -86,6 +87,7 @@ export class Level1 extends GameObject {
                         laserSound: args.alienLaserSfx,
                         maxOrbs: 3,
                         bulletImg: args.orbBulletImg,
+                        bulletSound: args.orbBulletHummingSfx,
                         getTargetPosition: args.getPlayerCenter,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,
@@ -102,6 +104,7 @@ export class Level1 extends GameObject {
                         grenadeExplosionImg: args.grenadeExplosionImg,
                         grenadeExplosionSound: args.grenadeExplosionSfx,
                         grenadeFallSound: args.grenadeFallSfx,
+                        homingSound: args.orbBulletHummingSfx,
                         getTargetPosition: args.getPlayerCenter,
                         laserSound: args.alienLaserSfx,
                         explosionSound: args.playerExplosionSfx,
@@ -171,6 +174,11 @@ export class Level1 extends GameObject {
      * @param {number} _numAliensSpawned
      */
     _onAlienSpawned = (_numAliensSpawned) => {};
+
+    stopSounds() {
+        this._boss0?.stopSounds();
+        this._orbWave?.stopSounds();
+    }
 
     /**
      * @param {import('./bullet.js').Bullet} bullet
