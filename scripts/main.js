@@ -260,6 +260,7 @@ class Main extends GameObject {
             { id: 'alien_explosion', path: '/sounds/alien_explosion.wav' },
             { id: 'grenade_explosion', path: '/sounds/grenade_explosion.wav' },
             { id: 'grenade_fall', path: '/sounds/grenade_fall.wav' },
+            { id: 'TextBoxTick', path: '/sounds/textbox_tick.ogg' },
             {
                 id: 'orb_bullet_humming',
                 path: '/sounds/orb_bullet_humming.wav',
@@ -280,6 +281,7 @@ class Main extends GameObject {
                 [new Vector2(64, 0), charRange('a', 'z')],
                 [new Vector2(15, 0), charRange('0', '9')],
                 [new Vector2(25, 0), [':']],
+                [new Vector2(13, 0), ['.']],
                 [new Vector2(0, 0), ['!']],
             ])
         );
@@ -368,6 +370,7 @@ class Main extends GameObject {
             grenadeFallSfx: this._assetMgr.audioAsset('grenade_fall'),
             orbBulletHummingSfx:
                 this._assetMgr.audioAsset('orb_bullet_humming'),
+            textBoxTickSfx: this._assetMgr.audioAsset('TextBoxTick'),
             alienImg: this._assetMgr.imageAsset('alien'),
             explosionImg: this._assetMgr.imageAsset('explosion'),
             grenadeExplosionImg: this._assetMgr.imageAsset('grenade_explosion'),
@@ -376,6 +379,7 @@ class Main extends GameObject {
             turretImg: this._assetMgr.imageAsset('turret'),
             orbImg: this._assetMgr.imageAsset('orb'),
             planet0Img: this._assetMgr.imageAsset('planet_0'),
+            font: this._smallFont,
             asteroidParams: asteroidParams,
             playerImg: this._assetMgr.imageAsset('player'),
             pressedKeys: this._pressedKeys,

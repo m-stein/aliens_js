@@ -1,5 +1,6 @@
 import { StaticBgObject } from './static_bg_object.js';
 import { Sequence } from './sequence.js';
+import { TextBox } from './text_box.js';
 import { GameObject } from 'jet/game_object.js';
 import { Sprite } from 'jet/sprite.js';
 import { Vector2 } from 'jet/vector_2.js';
@@ -22,6 +23,7 @@ export class Level1 extends GameObject {
      *   grenadeExplosionSfx: import('jet/audio_file.js').AudioFile,
      *   grenadeFallSfx: import('jet/audio_file.js').AudioFile,
      *   orbBulletHummingSfx: import('jet/audio_file.js').AudioFile,
+     *   textBoxTickSfx: import('jet/audio_file.js').AudioFile,
      *   alienImg: import('jet/image_file.js').ImageFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   grenadeExplosionImg: import('jet/image_file.js').ImageFile,
@@ -30,6 +32,7 @@ export class Level1 extends GameObject {
      *   turretImg: import('jet/image_file.js').ImageFile
      *   orbImg: import('jet/image_file.js').ImageFile
      *   planet0Img: import('jet/image_file.js').ImageFile
+     *   font: import('jet/sprite_font.js').SpriteFont
      *   playerImg: import('jet/image_file.js').ImageFile
      *   pressedKeys: Set<string>
      *   getPlayerCenter: () => Vector2 | null,
@@ -45,6 +48,8 @@ export class Level1 extends GameObject {
         this._dstRect = args.dstRect;
         /** @type {StaticBgObject | null} */
         this._planet = null;
+        /** @type {TextBox | null} */
+        this._textBox = null;
         /** @type {import('./alien_wave.js').AlienWave | null} */
         this._alienWave = null;
         /** @type {import('./asteroid_wave.js').AsteroidWave | null} */
@@ -111,6 +116,14 @@ export class Level1 extends GameObject {
                         )
                     );
                     this.addChild(this._planet);
+                    this._textBox = new TextBox(
+                        'Dies ist ein Test der TextBox. Der Test soll auch mehrere Pages abspielen. Nun ist der Test zuende und es geht weiter.',
+                        2,
+                        5000,
+                        args.font,
+                        args.textBoxTickSfx
+                    );
+                    this.addChild(this._textBox);
                 },
             },
             /*
@@ -176,6 +189,7 @@ export class Level1 extends GameObject {
     _onAlienSpawned = (_numAliensSpawned) => {};
 
     stopSounds() {
+        this._textBox?.stopSounds();
         this._boss0?.stopSounds();
         this._orbWave?.stopSounds();
     }
@@ -460,6 +474,10 @@ export class Level1 extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
+        if (this._textBox?.finished()) {
+            this.removeChild(this._textBox);
+            this._textBox = null;
+        }
         if (this._planet?.outOfSight(this._dstRect)) {
             this.removeChild(this._planet);
             this._planet = null;

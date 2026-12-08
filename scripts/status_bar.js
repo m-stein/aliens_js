@@ -3,11 +3,11 @@ import { Rectangle } from 'jet/rectangle.js';
 import { Vector2 } from 'jet/vector_2.js';
 import { FONT_LINE_HEIGHT } from './parameters.js';
 
-const STATUS_BAR_PADDING = new Vector2(4, 2);
-const STATUS_BAR_BORDER_SIZE = 1;
-const STATUS_BAR_BORDER_COLOR_1 = 'rgba(200, 200, 0)';
-const STATUS_BAR_BORDER_COLOR_2 = 'rgba(150, 150, 0)';
-const STATUS_BAR_FILL_COLOR = 'rgb(0,0,0)';
+export const STATUS_BAR_PADDING = new Vector2(4, 2);
+export const STATUS_BAR_BORDER_SIZE = 1;
+export const STATUS_BAR_BORDER_COLOR_1 = 'rgba(200, 200, 0)';
+export const STATUS_BAR_BORDER_COLOR_2 = 'rgba(150, 150, 0)';
+export const STATUS_BAR_FILL_COLOR = 'rgb(0,0,0)';
 const MAX_NUM_LIVES = 3;
 const LIVES_SPACING = 2;
 
