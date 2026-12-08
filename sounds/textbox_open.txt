@@ -1,0 +1,4 @@
+Author: rubberduck
+Collection: 50 CC0 Sci-Fi SFX (https://opengameart.org/content/50-cc0-sci-fi-sfx)
+Piece: beep_03.ogg
+License: CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
