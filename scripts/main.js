@@ -261,6 +261,7 @@ class Main extends GameObject {
             { id: 'grenade_explosion', path: '/sounds/grenade_explosion.wav' },
             { id: 'grenade_fall', path: '/sounds/grenade_fall.wav' },
             { id: 'TextBoxTick', path: '/sounds/textbox_tick.ogg' },
+            { id: 'TextBoxOpen', path: '/sounds/textbox_open.ogg' },
             {
                 id: 'orb_bullet_humming',
                 path: '/sounds/orb_bullet_humming.wav',
@@ -371,6 +372,7 @@ class Main extends GameObject {
             orbBulletHummingSfx:
                 this._assetMgr.audioAsset('orb_bullet_humming'),
             textBoxTickSfx: this._assetMgr.audioAsset('TextBoxTick'),
+            textBoxOpenSfx: this._assetMgr.audioAsset('TextBoxOpen'),
             alienImg: this._assetMgr.imageAsset('alien'),
             explosionImg: this._assetMgr.imageAsset('explosion'),
             grenadeExplosionImg: this._assetMgr.imageAsset('grenade_explosion'),

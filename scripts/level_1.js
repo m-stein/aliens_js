@@ -24,6 +24,7 @@ export class Level1 extends GameObject {
      *   grenadeFallSfx: import('jet/audio_file.js').AudioFile,
      *   orbBulletHummingSfx: import('jet/audio_file.js').AudioFile,
      *   textBoxTickSfx: import('jet/audio_file.js').AudioFile,
+     *   textBoxOpenSfx: import('jet/audio_file.js').AudioFile,
      *   alienImg: import('jet/image_file.js').ImageFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   grenadeExplosionImg: import('jet/image_file.js').ImageFile,
@@ -121,7 +122,8 @@ export class Level1 extends GameObject {
                         2,
                         5000,
                         args.font,
-                        args.textBoxTickSfx
+                        args.textBoxTickSfx,
+                        args.textBoxOpenSfx
                     );
                     this.addChild(this._textBox);
                 },
