@@ -239,7 +239,7 @@ class Main extends GameObject {
             { id: 'alien_bullet', path: '/images/alien_bullet.png' },
             { id: 'orb', path: '/images/orb.png' },
             { id: 'orb_bullet', path: '/images/orb_bullet.png' },
-            { id: 'boss_0', path: '/images/boss_0.png' },
+            { id: 'planet_0', path: '/images/planet_0.png' },
             { id: 'explosion', path: '/images/explosion.png' },
             { id: 'grenade_explosion', path: '/images/grenade_explosion.png' },
             { id: 'asteroid_0', path: '/images/asteroid_0.png' },
@@ -333,7 +333,6 @@ class Main extends GameObject {
             this._assetMgr.imageAsset('player'),
             this._pressedKeys
         );
-        this.addChild(this._player);
         const asteroidParams = [
             {
                 image: this._assetMgr.imageAsset('asteroid_0'),
@@ -376,13 +375,14 @@ class Main extends GameObject {
             orbBulletImg: this._assetMgr.imageAsset('orb_bullet'),
             turretImg: this._assetMgr.imageAsset('turret'),
             orbImg: this._assetMgr.imageAsset('orb'),
-            boss0Img: this._assetMgr.imageAsset('boss_0'),
+            planet0Img: this._assetMgr.imageAsset('planet_0'),
             asteroidParams: asteroidParams,
             playerImg: this._assetMgr.imageAsset('player'),
             pressedKeys: this._pressedKeys,
             getPlayerCenter: () => this._player?.collider().center ?? null,
         });
         this.addChild(this._level);
+        this.addChild(this._player);
         this._score = 0;
         this._bonus = 0;
         this._statusBar = new StatusBar(

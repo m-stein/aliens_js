@@ -1,6 +1,7 @@
-import { Boss0 } from './boss_0.js';
+import { StaticBgObject } from './static_bg_object.js';
 import { Sequence } from './sequence.js';
 import { GameObject } from 'jet/game_object.js';
+import { Sprite } from 'jet/sprite.js';
 import { Vector2 } from 'jet/vector_2.js';
 import {
     SCORE_BONUS_INCR_PER_ALIEN,
@@ -28,7 +29,7 @@ export class Level1 extends GameObject {
      *   orbBulletImg: import('jet/image_file.js').ImageFile
      *   turretImg: import('jet/image_file.js').ImageFile
      *   orbImg: import('jet/image_file.js').ImageFile
-     *   boss0Img: import('jet/image_file.js').ImageFile
+     *   planet0Img: import('jet/image_file.js').ImageFile
      *   playerImg: import('jet/image_file.js').ImageFile
      *   pressedKeys: Set<string>
      *   getPlayerCenter: () => Vector2 | null,
@@ -41,6 +42,9 @@ export class Level1 extends GameObject {
     constructor(args) {
         super(new Vector2(0, 0), 'Level1');
 
+        this._dstRect = args.dstRect;
+        /** @type {StaticBgObject | null} */
+        this._planet = null;
         /** @type {import('./alien_wave.js').AlienWave | null} */
         this._alienWave = null;
         /** @type {import('./asteroid_wave.js').AsteroidWave | null} */
@@ -49,7 +53,7 @@ export class Level1 extends GameObject {
         this._turretWave = null;
         /** @type {import('./orb_wave.js').OrbWave | null} */
         this._orbWave = null;
-        /** @type {Boss0 | null} */
+        /** @type {import('./boss_0.js').Boss0 | null} */
         this._boss0 = null;
 
         this._sequence = new Sequence([
@@ -96,21 +100,17 @@ export class Level1 extends GameObject {
                     });
                     this.addChild(this._orbWave);
                     */
-                    this._boss0 = new Boss0({
-                        envRect: args.dstRect,
-                        bossImg: args.boss0Img,
-                        bulletImg: args.alienBulletImg,
-                        orbBulletImg: args.orbBulletImg,
-                        grenadeExplosionImg: args.grenadeExplosionImg,
-                        grenadeExplosionSound: args.grenadeExplosionSfx,
-                        grenadeFallSound: args.grenadeFallSfx,
-                        homingSound: args.orbBulletHummingSfx,
-                        getTargetPosition: args.getPlayerCenter,
-                        laserSound: args.alienLaserSfx,
-                        explosionSound: args.playerExplosionSfx,
-                        initialLifePercentage: 30,
-                    });
-                    this.addChild(this._boss0);
+                    const planetSprite = new Sprite(args.planet0Img);
+                    this._planet = new StaticBgObject(
+                        planetSprite,
+                        10 / 2000,
+                        new Vector2(
+                            args.dstRect.center.x -
+                                (2 * planetSprite.frameWidth()) / 3,
+                            args.dstRect.top - planetSprite.frameHeight()
+                        )
+                    );
+                    this.addChild(this._planet);
                 },
             },
             /*
@@ -460,6 +460,10 @@ export class Level1 extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
+        if (this._planet?.outOfSight(this._dstRect)) {
+            this.removeChild(this._planet);
+            this._planet = null;
+        }
     }
 
     /**
