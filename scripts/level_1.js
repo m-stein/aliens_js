@@ -15,7 +15,10 @@ import {
 
 export class Level1 extends GameObject {
     /**
+     * skipMs advances only the sequence, running earlier actions in order.
+     * Child movements and animations are not fast-forwarded.
      * @param {{
+     *   skipMs: number,
      *   dstRect: import('jet/rectangle.js').Rectangle,
      *   alienLaserSfx: import('jet/audio_file.js').AudioFile,
      *   alienExplosionSfx: import('jet/audio_file.js').AudioFile,
@@ -45,6 +48,11 @@ export class Level1 extends GameObject {
      */
     constructor(args) {
         super(new Vector2(0, 0), 'Level1');
+
+        const skipMs = args.skipMs;
+        if (!Number.isFinite(skipMs) || skipMs < 0) {
+            throw new RangeError('skipMs must be non-negative and finite');
+        }
 
         this._dstRect = args.dstRect;
         /** @type {StaticBgObject | null} */
@@ -183,6 +191,10 @@ export class Level1 extends GameObject {
             */
         ]);
         this.addChild(this._sequence);
+        // Run earlier actions to initialize the level and retain any remaining delay.
+        if (skipMs > 0) {
+            this._sequence.update(skipMs);
+        }
     }
 
     /**

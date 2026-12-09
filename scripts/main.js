@@ -363,6 +363,7 @@ class Main extends GameObject {
             },
         ];
         this._level = new Level1({
+            skipMs: 0,
             dstRect: this._canvasRect,
             alienLaserSfx: this._assetMgr.audioAsset('alien_laser'),
             alienExplosionSfx: this._assetMgr.audioAsset('alien_explosion'),
