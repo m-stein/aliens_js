@@ -84,6 +84,8 @@ export class Level1 extends GameObject {
                         explosionImg: args.explosionImg,
                         minSpawnTimeoutMs: 4000,
                         maxSpawnTimeoutMs: 6000,
+                        minFireTimeoutMs: 1000,
+                        maxFireTimeoutMs: 5000,
                         onAlienSpawned: this._onAlienSpawned,
                     });
                     this.addChild(this._alienWave);
@@ -96,6 +98,7 @@ export class Level1 extends GameObject {
                         explosionImg: args.explosionImg,
                         minSpawnTimeoutMs: 20000,
                         maxSpawnTimeoutMs: 40000,
+                        fireIntervalMs: 200,
                     });
                     this.addChild(this._turretWave);
 
@@ -111,6 +114,8 @@ export class Level1 extends GameObject {
                         explosionImg: args.explosionImg,
                         minSpawnTimeoutMs: 4000,
                         maxSpawnTimeoutMs: 6000,
+                        minFireTimeoutMs: 1000,
+                        maxFireTimeoutMs: 3000,
                     });
                     this.addChild(this._orbWave);
                     */

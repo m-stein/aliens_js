@@ -25,7 +25,8 @@ export class Turret extends GameObject {
      *   bulletImg: import('jet/image_file.js').ImageFile,
      *   turretImg: import('jet/image_file.js').ImageFile,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
-     *   explosionImg: import('jet/image_file.js').ImageFile
+     *   explosionImg: import('jet/image_file.js').ImageFile,
+     *   fireIntervalMs: number
      * }} args
      */
     constructor(args) {
@@ -34,7 +35,7 @@ export class Turret extends GameObject {
         this._addBulletFn = args.addBulletFn;
         this._bulletImg = args.bulletImg;
         this._envRect = args.envRect;
-        this._fireIntervalMs = 200;
+        this._fireIntervalMs = args.fireIntervalMs;
         this._numHits = 0;
         this._state = Turret.State.Alive;
         this._initialX = this.position.x;

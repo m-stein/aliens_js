@@ -13,7 +13,8 @@ export class TurretWave extends GameObject {
      *   explosionSound: import('jet/audio_file.js').AudioFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   minSpawnTimeoutMs: number,
-     *   maxSpawnTimeoutMs: number
+     *   maxSpawnTimeoutMs: number,
+     *   fireIntervalMs: number
      * }} args
      */
     constructor(args) {
@@ -25,6 +26,7 @@ export class TurretWave extends GameObject {
         this._explosionImg = args.explosionImg;
         this._minSpawnTimeoutMs = args.minSpawnTimeoutMs;
         this._maxSpawnTimeoutMs = args.maxSpawnTimeoutMs;
+        this._fireIntervalMs = args.fireIntervalMs;
 
         /** @type {Turret[]} */
         this._turrets = [];
@@ -145,6 +147,7 @@ export class TurretWave extends GameObject {
             turretImg: this._turretImg,
             explosionSound: this._explosionSound,
             explosionImg: this._explosionImg,
+            fireIntervalMs: this._fireIntervalMs,
         });
         this._turrets.push(turret);
         this.addChild(turret);

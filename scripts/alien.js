@@ -8,9 +8,6 @@ import { createEnum } from 'jet/enum.js';
 import { DRAW_COLLIDERS, DRAW_COLLIDERS_COLOR } from './parameters.js';
 import { randomInt } from 'jet/math.js';
 
-const MIN_ALIEN_FIRE_TIMEOUT_MS = 1000;
-const MAX_ALIEN_FIRE_TIMEOUT_MS = 5000;
-
 export class Alien extends GameObject {
     static State = createEnum({
         Alive: 0,
@@ -36,6 +33,8 @@ export class Alien extends GameObject {
      * @param {number} curveVerticalShift
      * @param {number} curveVerticalShift
      * @param {number} curveAmplFactor
+     * @param {number} minFireTimeoutMs
+     * @param {number} maxFireTimeoutMs
      */
     constructor(
         envRect,
@@ -48,7 +47,9 @@ export class Alien extends GameObject {
         ySpeed,
         curveFreqFactor,
         curveVerticalShift,
-        curveAmplFactor
+        curveAmplFactor,
+        minFireTimeoutMs,
+        maxFireTimeoutMs
     ) {
         super(new Vector2(0, 0), 'Alien');
 
@@ -56,6 +57,8 @@ export class Alien extends GameObject {
         this._curveFreqFactor = curveFreqFactor;
         this._curveAmplFactor = curveAmplFactor;
         this._curveVerticalShift = curveVerticalShift;
+        this._minFireTimeoutMs = minFireTimeoutMs;
+        this._maxFireTimeoutMs = maxFireTimeoutMs;
         this._fireTimeout = 0;
 
         /** @type {((a: Alien) => void)} */
@@ -115,7 +118,7 @@ export class Alien extends GameObject {
     }
 
     respawn() {
-        this._fireTimeout = Alien._newFireTimeout();
+        this._fireTimeout = this._newFireTimeout();
         this.position = new Vector2(0, -32);
         this._updatePosition(0);
         switch (this._state) {
@@ -180,7 +183,7 @@ export class Alien extends GameObject {
                     this._fireTimeout -= elapsedMs;
                 } else {
                     this._fireBullet();
-                    this._fireTimeout = Alien._newFireTimeout();
+                    this._fireTimeout = this._newFireTimeout();
                 }
                 this._updatePosition(elapsedMs);
                 break;
@@ -218,8 +221,8 @@ export class Alien extends GameObject {
     /**
      * @returns {number}
      */
-    static _newFireTimeout() {
-        return randomInt(MIN_ALIEN_FIRE_TIMEOUT_MS, MAX_ALIEN_FIRE_TIMEOUT_MS);
+    _newFireTimeout() {
+        return randomInt(this._minFireTimeoutMs, this._maxFireTimeoutMs);
     }
 
     _fireBullet() {

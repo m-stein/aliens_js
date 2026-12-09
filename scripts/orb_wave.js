@@ -17,6 +17,8 @@ export class OrbWave extends GameObject {
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   minSpawnTimeoutMs: number,
      *   maxSpawnTimeoutMs: number,
+     *   minFireTimeoutMs: number,
+     *   maxFireTimeoutMs: number,
      *   maxOrbs: number
      * }} args
      */
@@ -39,6 +41,8 @@ export class OrbWave extends GameObject {
         this._explosionImg = args.explosionImg;
         this._minSpawnTimeoutMs = args.minSpawnTimeoutMs;
         this._maxSpawnTimeoutMs = args.maxSpawnTimeoutMs;
+        this._minFireTimeoutMs = args.minFireTimeoutMs;
+        this._maxFireTimeoutMs = args.maxFireTimeoutMs;
         this._maxOrbs = args.maxOrbs;
         this._spawnPending = false;
         this._spawningEnabled = true;
@@ -191,6 +195,8 @@ export class OrbWave extends GameObject {
             },
             explosionSound: this._explosionSound,
             explosionImg: this._explosionImg,
+            minFireTimeoutMs: this._minFireTimeoutMs,
+            maxFireTimeoutMs: this._maxFireTimeoutMs,
             onExplosionStarted: this._trySpawnPendingOrb,
         });
         this._orbs.push(orb);

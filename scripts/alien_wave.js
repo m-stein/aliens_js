@@ -14,7 +14,9 @@ export class AlienWave extends GameObject {
      *   explosionImg: import('jet/image_file.js').ImageFile,
      *   alienBulletImg: import('jet/image_file.js').ImageFile
      *   minSpawnTimeoutMs: number,
-     *   maxSpawnTimeoutMs: number
+     *   maxSpawnTimeoutMs: number,
+     *   minFireTimeoutMs: number,
+     *   maxFireTimeoutMs: number,
      *   onAlienSpawned: (numAliensSpawned: number) => void
      * }} args
      */
@@ -28,6 +30,8 @@ export class AlienWave extends GameObject {
         this._alienBulletImg = args.alienBulletImg;
         this._minSpawnTimeoutMs = args.minSpawnTimeoutMs;
         this._maxSpawnTimeoutMs = args.maxSpawnTimeoutMs;
+        this._minFireTimeoutMs = args.minFireTimeoutMs;
+        this._maxFireTimeoutMs = args.maxFireTimeoutMs;
         this._numAliensSpawned = 0;
         this._onAlienSpawned = args.onAlienSpawned;
 
@@ -164,7 +168,9 @@ export class AlienWave extends GameObject {
             this._ySpeed,
             this._curveFreqFactor,
             this._curveVerticalShift,
-            this._curveAmplFactor
+            this._curveAmplFactor,
+            this._minFireTimeoutMs,
+            this._maxFireTimeoutMs
         );
         this._aliens.push(alien);
         this.addChild(alien);

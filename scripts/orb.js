@@ -4,6 +4,7 @@ import { Rectangle } from 'jet/rectangle.js';
 import { Sprite } from 'jet/sprite.js';
 import { TimedValue } from 'jet/timed_value.js';
 import { createEnum } from 'jet/enum.js';
+import { randomInt } from 'jet/math.js';
 import {
     DRAW_COLLIDERS,
     DRAW_COLLIDERS_COLOR,
@@ -32,18 +33,31 @@ export class Orb extends GameObject {
      *   addBulletFn: (bullet: OrbBullet, elapsedSinceFiredMs: number) => void,
      *   explosionSound: import('jet/audio_file.js').AudioFile,
      *   explosionImg: import('jet/image_file.js').ImageFile,
+     *   minFireTimeoutMs: number,
+     *   maxFireTimeoutMs: number,
      *   onExplosionStarted?: () => void
      * }} args
      */
     constructor(args) {
         super(new Vector2(0, 0), 'Orb');
+        if (
+            !Number.isFinite(args.minFireTimeoutMs) ||
+            !Number.isFinite(args.maxFireTimeoutMs) ||
+            args.minFireTimeoutMs < 1 ||
+            args.maxFireTimeoutMs < args.minFireTimeoutMs
+        ) {
+            throw new RangeError(
+                'Fire timeouts must be finite, at least 1 ms and ordered'
+            );
+        }
         this._envRect = args.envRect;
         this._state = Orb.State.Alive;
         this._speed = 100 / 1000;
         this._waitDurationMs = 2000;
         this._waitRemainingMs = 0;
-        this._fireDelayMs = 1000;
-        this._shotPending = false;
+        this._minFireTimeoutMs = args.minFireTimeoutMs;
+        this._maxFireTimeoutMs = args.maxFireTimeoutMs;
+        this._fireRemainingMs = this._newFireTimeout();
         this._bulletImg = args.bulletImg;
         this._laserSound = args.laserSound;
         this._getTargetPosition = args.getTargetPosition;
@@ -97,24 +111,10 @@ export class Orb extends GameObject {
     _updatePosition(elapsedMs) {
         while (elapsedMs > 0) {
             if (this._waitRemainingMs > 0) {
-                const fireAtRemainingMs =
-                    this._waitDurationMs - this._fireDelayMs;
-                const waitMs = Math.min(
-                    elapsedMs,
-                    this._shotPending
-                        ? this._waitRemainingMs - fireAtRemainingMs
-                        : this._waitRemainingMs
-                );
+                const waitMs = Math.min(elapsedMs, this._waitRemainingMs);
                 this._waitRemainingMs -= waitMs;
                 elapsedMs -= waitMs;
                 this._updateHoverPosition(waitMs);
-                if (
-                    this._shotPending &&
-                    this._waitRemainingMs <= fireAtRemainingMs
-                ) {
-                    this._shotPending = false;
-                    this._fireBullet(elapsedMs);
-                }
                 if (this._waitRemainingMs === 0) {
                     this._moveTarget = this._randomPosition();
                 }
@@ -131,7 +131,6 @@ export class Orb extends GameObject {
                 this._updateHoverPosition(travelMs);
                 elapsedMs -= travelMs;
                 this._waitRemainingMs = this._waitDurationMs;
-                this._shotPending = true;
             } else {
                 this._basePosition.add(
                     direction.scale((this._speed * elapsedMs) / distance)
@@ -153,6 +152,10 @@ export class Orb extends GameObject {
             Math.sin(
                 (this._hoverElapsedMs / ORB_HOVER_PERIOD_MS) * 2 * Math.PI
             ) * ORB_HOVER_AMPLITUDE;
+    }
+
+    _newFireTimeout() {
+        return randomInt(this._minFireTimeoutMs, this._maxFireTimeoutMs);
     }
 
     /**
@@ -191,7 +194,15 @@ export class Orb extends GameObject {
         this.updateChildren(elapsedMs);
         if (this._state === Orb.State.Alive) {
             this._orbSprite.goToFrame(this._orbFrameIdx.value());
+            // Advance to each shot so its origin and remaining bullet time match.
+            while (elapsedMs >= this._fireRemainingMs) {
+                this._updatePosition(this._fireRemainingMs);
+                elapsedMs -= this._fireRemainingMs;
+                this._fireBullet(elapsedMs);
+                this._fireRemainingMs = this._newFireTimeout();
+            }
             this._updatePosition(elapsedMs);
+            this._fireRemainingMs -= elapsedMs;
         } else if (this._state === Orb.State.Exploding) {
             this._explosionElapsedMs += elapsedMs;
             const frame = Math.min(
