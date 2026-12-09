@@ -3,7 +3,6 @@ import { Rectangle } from 'jet/rectangle.js';
 import { Vector2 } from 'jet/vector_2.js';
 import { FONT_LINE_HEIGHT } from './parameters.js';
 import {
-    STATUS_BAR_PADDING,
     STATUS_BAR_BORDER_SIZE,
     STATUS_BAR_BORDER_COLOR_1,
     STATUS_BAR_BORDER_COLOR_2,
@@ -12,6 +11,8 @@ import {
 
 const TEXT_BOX_WIDTH = 360;
 const TEXT_BOX_POSITION = new Vector2(20, 20);
+const TEXT_BOX_PADDING = new Vector2(8, 6);
+const TEXT_BOX_LINE_SPACING = 3;
 const CHAR_REVEAL_INTERVAL_MS = 50;
 const ANIMATION_MS_PER_LINE = 150;
 const MIN_BOX_HEIGHT = 2 + 2 * STATUS_BAR_BORDER_SIZE;
@@ -55,18 +56,19 @@ export class TextBox extends GameObject {
 
         this._fullHeight =
             numLines * FONT_LINE_HEIGHT +
+            (numLines - 1) * TEXT_BOX_LINE_SPACING +
             2 * STATUS_BAR_BORDER_SIZE +
-            2 * STATUS_BAR_PADDING.y;
+            2 * TEXT_BOX_PADDING.y;
         this._rectangles = this._createRectangles(MIN_BOX_HEIGHT);
         this._textPosition = TEXT_BOX_POSITION.copy().add(
             new Vector2(
-                STATUS_BAR_BORDER_SIZE + STATUS_BAR_PADDING.x,
-                STATUS_BAR_BORDER_SIZE + STATUS_BAR_PADDING.y
+                STATUS_BAR_BORDER_SIZE + TEXT_BOX_PADDING.x,
+                STATUS_BAR_BORDER_SIZE + TEXT_BOX_PADDING.y
             )
         );
 
         const charsPerLine = Math.floor(
-            (this._rectangles.fill.width - 2 * STATUS_BAR_PADDING.x) /
+            (this._rectangles.fill.width - 2 * TEXT_BOX_PADDING.x) /
                 font.charWidth()
         );
         if (!Number.isFinite(charsPerLine) || charsPerLine < 1) {
@@ -256,7 +258,8 @@ export class TextBox extends GameObject {
                 drawingContext,
                 new Vector2(
                     this._textPosition.x,
-                    this._textPosition.y + idx * FONT_LINE_HEIGHT
+                    this._textPosition.y +
+                        idx * (FONT_LINE_HEIGHT + TEXT_BOX_LINE_SPACING)
                 ),
                 page[idx].slice(0, visibleChars)
             );
