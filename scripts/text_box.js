@@ -120,22 +120,29 @@ export class TextBox extends GameObject {
      */
     _wrapText(text, charsPerLine) {
         const lines = [];
-        for (const paragraph of text.split(/\r\n?|\n/)) {
-            let line = '';
-            for (let word of paragraph.trim().split(/\s+/)) {
-                if (line && line.length + 1 + word.length > charsPerLine) {
-                    lines.push(line);
-                    line = '';
-                }
-                while (word.length > charsPerLine) {
-                    lines.push(word.slice(0, charsPerLine));
-                    word = word.slice(charsPerLine);
-                }
-                if (word) {
-                    line = line ? `${line} ${word}` : word;
+        for (const [pageIdx, page] of text.split('\f').entries()) {
+            if (pageIdx > 0) {
+                while (lines.length % this._numLines !== 0) {
+                    lines.push('');
                 }
             }
-            lines.push(line);
+            for (const paragraph of page.split(/\r\n?|\n/)) {
+                let line = '';
+                for (let word of paragraph.trim().split(/\s+/)) {
+                    if (line && line.length + 1 + word.length > charsPerLine) {
+                        lines.push(line);
+                        line = '';
+                    }
+                    while (word.length > charsPerLine) {
+                        lines.push(word.slice(0, charsPerLine));
+                        word = word.slice(charsPerLine);
+                    }
+                    if (word) {
+                        line = line ? `${line} ${word}` : word;
+                    }
+                }
+                lines.push(line);
+            }
         }
         return lines;
     }

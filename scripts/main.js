@@ -23,6 +23,7 @@ import { STATUS_BAR_HEIGHT, StatusBar } from './status_bar.js';
 import { MainMenu } from './main_menu.js';
 import { GameOver } from './game_over.js';
 import { Level1 } from './level_1.js';
+import { Victory } from './victory.js';
 
 const MAX_NUM_PLAYER_BULLETS = 3;
 
@@ -32,6 +33,7 @@ class Main extends GameObject {
         MainMenu: 1,
         Level: 2,
         GameOver: 3,
+        Victory: 4,
     });
 
     /**
@@ -133,6 +135,15 @@ class Main extends GameObject {
                     break;
                 case Main.State.GameOver:
                     this._handleGameOverKeyDown(event);
+                    break;
+                case Main.State.Victory:
+                    if (
+                        this._victory?.acceptsInput() &&
+                        (event.code === this._settings.fireKey() ||
+                            event.code === this._settings.exitKey())
+                    ) {
+                        this._goFromVictoryToMainMenu();
+                    }
                     break;
             }
         }
@@ -238,6 +249,7 @@ class Main extends GameObject {
             { id: 'alien', path: '/images/alien.png' },
             { id: 'alien_bullet', path: '/images/alien_bullet.png' },
             { id: 'orb', path: '/images/orb.png' },
+            { id: 'boss_0', path: '/images/boss_0.png' },
             { id: 'orb_bullet', path: '/images/orb_bullet.png' },
             { id: 'planet_0', path: '/images/planet_0.png' },
             { id: 'explosion', path: '/images/explosion.png' },
@@ -284,6 +296,8 @@ class Main extends GameObject {
                 [new Vector2(25, 0), [':']],
                 [new Vector2(13, 0), ['.']],
                 [new Vector2(0, 0), ['!']],
+                // eslint-disable-next-line quotes
+                [new Vector2(6, 0), ["'"]],
             ])
         );
     }
@@ -381,6 +395,7 @@ class Main extends GameObject {
             orbBulletImg: this._assetMgr.imageAsset('orb_bullet'),
             turretImg: this._assetMgr.imageAsset('turret'),
             orbImg: this._assetMgr.imageAsset('orb'),
+            bossImg: this._assetMgr.imageAsset('boss_0'),
             planet0Img: this._assetMgr.imageAsset('planet_0'),
             font: this._smallFont,
             asteroidParams: asteroidParams,
@@ -461,6 +476,33 @@ class Main extends GameObject {
         this._enterMainMenu();
     }
 
+    _goFromLevelToVictory() {
+        assertNotNull(this._player);
+        assertNotNull(this._score);
+        this.removeChild(this._player);
+        this._player = null;
+        for (const bullet of this._playerBullets) {
+            this.removeChild(bullet);
+        }
+        this._playerBullets = [];
+        this._victory = new Victory(
+            this._canvasRect,
+            this._bigFont,
+            this._smallFont,
+            this._score
+        );
+        this.addChild(this._victory);
+        this._state = Main.State.Victory;
+    }
+
+    _goFromVictoryToMainMenu() {
+        this._removeCommonLevelObjects();
+        assertNotNull(this._victory);
+        this.removeChild(this._victory);
+        this._victory = null;
+        this._enterMainMenu();
+    }
+
     _goFromGameOverToMainMenu() {
         this._assetMgr
             .audioAsset('player_explosion')
@@ -536,6 +578,7 @@ class Main extends GameObject {
         switch (this._state) {
             case Main.State.PressAnyButton:
             case Main.State.MainMenu:
+            case Main.State.Victory:
                 break;
             case Main.State.GameOver:
                 assertNotNull(this._level);
@@ -593,6 +636,8 @@ class Main extends GameObject {
                 );
                 if (this._statusBar.numLives() == 0) {
                     this._goFromLevelToGameOver();
+                } else if (this._level.completed()) {
+                    this._goFromLevelToVictory();
                 }
                 break;
         }

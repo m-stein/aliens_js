@@ -37,6 +37,7 @@ export class Turret extends GameObject {
         this._envRect = args.envRect;
         this._fireIntervalMs = args.fireIntervalMs;
         this._numHits = 0;
+        this._retreating = false;
         this._state = Turret.State.Alive;
         this._initialX = this.position.x;
         this._horizontalMoveDurationMs = 500;
@@ -126,7 +127,9 @@ export class Turret extends GameObject {
         switch (this._state) {
             case Turret.State.Alive: {
                 this._turretSprite.goToFrame(this._turretFrameIdx.value());
-                this.position.y += elapsedMs / 100;
+                this.position.y += this._retreating
+                    ? -elapsedMs / 10
+                    : elapsedMs / 100;
 
                 const legDurationMs =
                     this._horizontalHoldDurationMs +
@@ -203,7 +206,20 @@ export class Turret extends GameObject {
      * @returns {boolean}
      */
     finishedManeuver() {
-        return this.position.y > this._envRect.bottom;
+        return (
+            this.position.y > this._envRect.bottom ||
+            (this._retreating &&
+                this.position.y + this._turretSprite.frameHeight() <
+                    this._envRect.top)
+        );
+    }
+
+    retreat() {
+        if (!this.vulnerable()) {
+            return;
+        }
+        this._retreating = true;
+        this.removeChild(this._timeout);
     }
 
     collider() {

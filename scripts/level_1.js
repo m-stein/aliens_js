@@ -1,3 +1,8 @@
+import { AlienWave } from './alien_wave.js';
+import { AsteroidWave } from './asteroid_wave.js';
+import { TurretWave } from './turret_wave.js';
+import { OrbWave } from './orb_wave.js';
+import { Boss0 } from './boss_0.js';
 import { StaticBgObject } from './static_bg_object.js';
 import { Sequence } from './sequence.js';
 import { TextBox } from './text_box.js';
@@ -16,7 +21,8 @@ import {
 export class Level1 extends GameObject {
     /**
      * skipMs advances only the sequence, running earlier actions in order.
-     * Child movements and animations are not fast-forwarded.
+     * Child movements and animations are not fast-forwarded; waits for text
+     * or combat completion still apply.
      * @param {{
      *   skipMs: number,
      *   dstRect: import('jet/rectangle.js').Rectangle,
@@ -34,6 +40,7 @@ export class Level1 extends GameObject {
      *   alienBulletImg: import('jet/image_file.js').ImageFile
      *   orbBulletImg: import('jet/image_file.js').ImageFile
      *   turretImg: import('jet/image_file.js').ImageFile
+     *   bossImg: import('jet/image_file.js').ImageFile
      *   orbImg: import('jet/image_file.js').ImageFile
      *   planet0Img: import('jet/image_file.js').ImageFile
      *   font: import('jet/sprite_font.js').SpriteFont
@@ -54,7 +61,6 @@ export class Level1 extends GameObject {
             throw new RangeError('skipMs must be non-negative and finite');
         }
 
-        this._dstRect = args.dstRect;
         /** @type {StaticBgObject | null} */
         this._planet = null;
         /** @type {TextBox | null} */
@@ -70,55 +76,238 @@ export class Level1 extends GameObject {
         /** @type {import('./boss_0.js').Boss0 | null} */
         this._boss0 = null;
 
+        this._completed = false;
+        /** @type {AlienWave[]} */
+        this._alienWaves = [];
+        /** @type {AsteroidWave[]} */
+        this._asteroidWaves = [];
+        /** @type {TurretWave[]} */
+        this._turretWaves = [];
+        /** @type {OrbWave[]} */
+        this._orbWaves = [];
+
+        // Delays below are relative to the preceding action. Reuse waves within
+        // a section so increasing pressure never resets enemies already on screen.
+        /** @param {'moderate' | 'many' | 'burst'} intensity */
+        const startAliens = (intensity) => {
+            const profiles = {
+                moderate: {
+                    spawn: [6500, 9000],
+                    fire: [2200, 4500],
+                    count: 5,
+                    interval: 350,
+                },
+                many: {
+                    spawn: [3000, 4500],
+                    fire: [1500, 3200],
+                    count: 5,
+                    interval: 250,
+                },
+                burst: {
+                    spawn: [10000, 14000],
+                    fire: [700, 1600],
+                    count: 8,
+                    interval: 150,
+                },
+            };
+            const profile = profiles[intensity];
+            this._alienWave = new AlienWave({
+                dstRect: args.dstRect,
+                alienExplosionSfx: args.alienExplosionSfx,
+                alienLaserSfx: args.alienLaserSfx,
+                alienBulletImg: args.alienBulletImg,
+                alienImg: args.alienImg,
+                explosionImg: args.explosionImg,
+                minSpawnTimeoutMs: profile.spawn[0],
+                maxSpawnTimeoutMs: profile.spawn[1],
+                minFireTimeoutMs: profile.fire[0],
+                maxFireTimeoutMs: profile.fire[1],
+                burstCount: profile.count,
+                burstIntervalMs: profile.interval,
+                onAlienSpawned: this._onAlienSpawned,
+            });
+            this._alienWaves.push(this._alienWave);
+            this.addChild(this._alienWave);
+        };
+        const stopAliens = () => {
+            this._windDownWave(this._alienWave, this._alienWaves);
+            this._alienWave = null;
+        };
+        /** @param {boolean} many */
+        const startTurrets = (many) => {
+            this._turretWave = new TurretWave({
+                dstRect: args.dstRect,
+                bulletImg: args.alienBulletImg,
+                turretImg: args.turretImg,
+                explosionSound: args.alienExplosionSfx,
+                explosionImg: args.explosionImg,
+                minSpawnTimeoutMs: many ? 4500 : 10000,
+                maxSpawnTimeoutMs: many ? 6500 : 14000,
+                fireIntervalMs: many ? 250 : 400,
+            });
+            this._turretWaves.push(this._turretWave);
+            this.addChild(this._turretWave);
+        };
+        const startAsteroids = () => {
+            this._asteroidWave = new AsteroidWave({
+                dstRect: args.dstRect,
+                asteroidParams: args.asteroidParams,
+                minSpawnTimeoutMs: 3500,
+                maxSpawnTimeoutMs: 5500,
+            });
+            this._asteroidWaves.push(this._asteroidWave);
+            this.addChild(this._asteroidWave);
+        };
+        const stopAsteroids = () => {
+            this._windDownWave(this._asteroidWave, this._asteroidWaves);
+            this._asteroidWave = null;
+        };
+        const stopWaves = () => {
+            stopAliens();
+            stopAsteroids();
+            this._windDownWave(this._turretWave, this._turretWaves);
+            this._turretWave = null;
+            this._windDownWave(this._orbWave, this._orbWaves);
+            this._orbWave = null;
+        };
+        /** @param {string} text */
+        const announce = (text) => {
+            this._textBox = new TextBox(
+                text,
+                2,
+                5000,
+                args.font,
+                args.textBoxTickSfx,
+                args.textBoxOpenSfx
+            );
+            this.addChild(this._textBox);
+        };
+        const textFinished = () => this._textBox === null;
+        const enemiesGone = () =>
+            this._alienWaves.length === 0 &&
+            this._turretWaves.length === 0 &&
+            this._asteroidWaves.length === 0 &&
+            this._orbWaves.length === 0;
+
         this._sequence = new Sequence([
+            { ms: 2000, fn: () => announce('Alert: Squadron incoming!') },
+            { ms: 0, until: textFinished, fn: () => startAliens('moderate') },
+            {
+                ms: 22000,
+                fn: () => {
+                    stopAliens();
+                    announce('Approaching guarded asteroid fields!');
+                },
+            },
             {
                 ms: 0,
+                until: textFinished,
                 fn: () => {
-                    /*
-                    this._alienWave = new AlienWave({
-                        dstRect: args.dstRect,
-                        alienExplosionSfx: args.alienExplosionSfx,
-                        alienLaserSfx: args.alienLaserSfx,
-                        alienBulletImg: args.alienBulletImg,
-                        alienImg: args.alienImg,
-                        explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 4000,
-                        maxSpawnTimeoutMs: 6000,
-                        minFireTimeoutMs: 1000,
-                        maxFireTimeoutMs: 5000,
-                        onAlienSpawned: this._onAlienSpawned,
-                    });
-                    this.addChild(this._alienWave);
-
-                    this._turretWave = new TurretWave({
-                        dstRect: args.dstRect,
-                        bulletImg: args.alienBulletImg,
-                        turretImg: args.turretImg,
-                        explosionSound: args.alienExplosionSfx,
-                        explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 20000,
-                        maxSpawnTimeoutMs: 40000,
-                        fireIntervalMs: 200,
-                    });
-                    this.addChild(this._turretWave);
-
+                    startTurrets(false);
+                    startAsteroids();
+                },
+            },
+            { ms: 24000, fn: () => startAliens('moderate') },
+            {
+                ms: 26000,
+                fn: () => {
+                    stopWaves();
+                    announce(
+                        'New weapon type detected by short range sensors!'
+                    );
+                },
+            },
+            {
+                ms: 0,
+                until: () => textFinished() && enemiesGone(),
+                fn: () => {
                     this._orbWave = new OrbWave({
                         dstRect: args.dstRect,
                         orbImg: args.orbImg,
                         laserSound: args.alienLaserSfx,
-                        maxOrbs: 3,
+                        maxOrbs: 2,
                         bulletImg: args.orbBulletImg,
                         bulletSound: args.orbBulletHummingSfx,
                         getTargetPosition: args.getPlayerCenter,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 4000,
-                        maxSpawnTimeoutMs: 6000,
-                        minFireTimeoutMs: 1000,
-                        maxFireTimeoutMs: 3000,
+                        minSpawnTimeoutMs: 5500,
+                        maxSpawnTimeoutMs: 7500,
+                        minFireTimeoutMs: 2500,
+                        maxFireTimeoutMs: 4000,
                     });
+                    this._orbWaves.push(this._orbWave);
                     this.addChild(this._orbWave);
-                    */
+                },
+            },
+            { ms: 20000, fn: () => startAliens('many') },
+            {
+                ms: 26000,
+                fn: () => {
+                    stopAliens();
+                    announce('Heavily guarded Asteroid belt ahead!');
+                },
+            },
+            {
+                ms: 0,
+                until: textFinished,
+                fn: () => {
+                    startAsteroids();
+                    this._orbWave?.changeFireConfig(1200, 2000, 2);
+                },
+            },
+            { ms: 24000, fn: () => startAliens('many') },
+            {
+                ms: 28000,
+                fn: () => {
+                    stopAliens();
+                    stopAsteroids();
+                    announce('Approaching the enemies main attack wave!');
+                },
+            },
+            {
+                ms: 0,
+                until: textFinished,
+                fn: () => {
+                    startTurrets(true);
+                    this._orbWave?.changeConfig(3500, 5000);
+                    this._orbWave?.changeFireConfig(900, 1500, 3);
+                    startAliens('burst');
+                },
+            },
+            {
+                ms: 32000,
+                fn: () => {
+                    stopWaves();
+                    announce(
+                        'The sensor readings are inconclusive...\fAlert: Heavily armed ship incoming!'
+                    );
+                },
+            },
+            {
+                ms: 0,
+                until: () => textFinished() && enemiesGone(),
+                fn: () => {
+                    this._boss0 = new Boss0({
+                        envRect: args.dstRect,
+                        bossImg: args.bossImg,
+                        bulletImg: args.alienBulletImg,
+                        orbBulletImg: args.orbBulletImg,
+                        grenadeExplosionImg: args.grenadeExplosionImg,
+                        grenadeExplosionSound: args.grenadeExplosionSfx,
+                        grenadeFallSound: args.grenadeFallSfx,
+                        homingSound: args.orbBulletHummingSfx,
+                        getTargetPosition: args.getPlayerCenter,
+                        laserSound: args.alienLaserSfx,
+                        explosionSound: args.alienExplosionSfx,
+                    });
+                    this.addChild(this._boss0);
+                },
+            },
+            {
+                ms: 0,
+                until: () => this._boss0 === null,
+                fn: () => {
                     const planetSprite = new Sprite(args.planet0Img);
                     this._planet = new StaticBgObject(
                         planetSprite,
@@ -129,71 +318,28 @@ export class Level1 extends GameObject {
                             args.dstRect.top - planetSprite.frameHeight()
                         )
                     );
-                    this.addChild(this._planet);
-                    this._textBox = new TextBox(
-                        'Dies ist ein Test der TextBox. Der Test soll auch mehrere Pages abspielen. Nun ist der Test zuende und es geht weiter.',
-                        2,
-                        5000,
-                        args.font,
-                        args.textBoxTickSfx,
-                        args.textBoxOpenSfx
+                    this._children.unshift(this._planet);
+                    announce(
+                        'HQ: The enemy forces seem to have lost contact to their mother ship and are falling back...'
                     );
-                    this.addChild(this._textBox);
                 },
             },
-            /*
+            { ms: 0, until: textFinished, fn: () => {} },
             {
-                ms: 10000,
-                fn: () => {
-                    this._asteroidWave = new AsteroidWave({
-                        dstRect: args.dstRect,
-                        asteroidParams: args.asteroidParams,
-                        minSpawnTimeoutMs: 3000,
-                        maxSpawnTimeoutMs: 6000,
-                    });
-                    this.addChild(this._asteroidWave);
-                },
+                ms: 2500,
+                fn: () =>
+                    announce(
+                        // eslint-disable-next-line quotes
+                        "HQ: You arrived just in time! We couldn't have held them back much longer. What a grand day for humanity!"
+                    ),
             },
+            { ms: 0, until: textFinished, fn: () => {} },
             {
-                ms: 10000,
+                ms: 2500,
                 fn: () => {
-                    assertNotNull(this._alienWave);
-                    const alienWave = this._alienWave;
-                    alienWave.windDown(() => {
-                        this.removeChild(alienWave);
-                        if (this._alienWave === alienWave) {
-                            this._alienWave = null;
-                        }
-                    });
+                    this._completed = true;
                 },
             },
-            {
-                ms: 10000,
-                fn: () => {
-                    assertNotNull(this._asteroidWave);
-                    const asteroidWave = this._asteroidWave;
-                    asteroidWave.windDown(() => {
-                        this.removeChild(asteroidWave);
-                        if (this._asteroidWave === asteroidWave) {
-                            this._asteroidWave = null;
-                        }
-                    });
-                },
-            },
-            {
-                ms: 5000,
-                fn: () => {
-                    assertNotNull(this._turretWave);
-                    const turretWave = this._turretWave;
-                    turretWave.windDown(() => {
-                        this.removeChild(turretWave);
-                        if (this._turretWave === turretWave) {
-                            this._turretWave = null;
-                        }
-                    });
-                },
-            },
-            */
         ]);
         this.addChild(this._sequence);
         // Run earlier actions to initialize the level and retain any remaining delay.
@@ -207,10 +353,31 @@ export class Level1 extends GameObject {
      */
     _onAlienSpawned = (_numAliensSpawned) => {};
 
+    /**
+     * @template {GameObject & { windDown: (onFinished: () => void) => void }} T
+     * @param {T | null} wave
+     * @param {T[]} waves
+     */
+    _windDownWave(wave, waves) {
+        wave?.windDown(() => {
+            this.removeChild(wave);
+            const idx = waves.indexOf(wave);
+            if (idx !== -1) {
+                waves.splice(idx, 1);
+            }
+        });
+    }
+
+    completed() {
+        return this._completed;
+    }
+
     stopSounds() {
         this._textBox?.stopSounds();
         this._boss0?.stopSounds();
-        this._orbWave?.stopSounds();
+        for (const wave of this._orbWaves) {
+            wave.stopSounds();
+        }
     }
 
     /**
@@ -220,8 +387,7 @@ export class Level1 extends GameObject {
      */
     handlePlayerBulletInteractions(bullet, onHit, onScored) {
         let hit = false;
-        const alienWave = this._alienWave;
-        if (alienWave) {
+        for (const alienWave of [...this._alienWaves]) {
             alienWave.forEachAlien((alien) => {
                 if (hit || !alien.vulnerable()) {
                     return;
@@ -237,8 +403,7 @@ export class Level1 extends GameObject {
         if (hit) {
             return;
         }
-        const turretWave = this._turretWave;
-        if (turretWave) {
+        for (const turretWave of [...this._turretWaves]) {
             turretWave.forEachTurret((turret) => {
                 if (hit || !turret.vulnerable()) {
                     return;
@@ -256,8 +421,7 @@ export class Level1 extends GameObject {
         if (hit) {
             return;
         }
-        const orbWave = this._orbWave;
-        if (orbWave) {
+        for (const orbWave of [...this._orbWaves]) {
             orbWave.forEachOrb((orb) => {
                 if (hit || !orb.vulnerable()) {
                     return;
@@ -276,11 +440,15 @@ export class Level1 extends GameObject {
         const boss0 = this._boss0;
         if (boss0 && bullet.collider().intersectsWith(boss0.hitbox())) {
             boss0.hit();
+            if (boss0.defeated()) {
+                boss0.stopSounds();
+                this.removeChild(boss0);
+                this._boss0 = null;
+            }
             onHit();
             return;
         }
-        const asteroidWave = this._asteroidWave;
-        if (asteroidWave) {
+        for (const asteroidWave of [...this._asteroidWaves]) {
             asteroidWave.forEachAsteroid((asteroid) => {
                 if (hit) {
                     return;
@@ -298,8 +466,7 @@ export class Level1 extends GameObject {
      * @param {() => void} onPlayerCollision
      */
     handleTurretInteractions(player = undefined, onPlayerCollision = () => {}) {
-        const turretWave = this._turretWave;
-        if (turretWave) {
+        for (const turretWave of [...this._turretWaves]) {
             turretWave.forEachTurret((turret) => {
                 if (turret.finishedManeuver()) {
                     turretWave.removeTurret(turret);
@@ -318,15 +485,17 @@ export class Level1 extends GameObject {
      * @param {() => void} onPlayerCollision
      */
     handleOrbInteractions(player = undefined, onPlayerCollision = () => {}) {
-        this._orbWave?.forEachOrb((orb) => {
-            if (
-                player?.vulnerable() &&
-                orb.vulnerable() &&
-                orb.collider().intersectsWith(player.collider())
-            ) {
-                onPlayerCollision();
-            }
-        });
+        for (const orbWave of [...this._orbWaves]) {
+            orbWave.forEachOrb((orb) => {
+                if (
+                    player?.vulnerable() &&
+                    orb.vulnerable() &&
+                    orb.collider().intersectsWith(player.collider())
+                ) {
+                    onPlayerCollision();
+                }
+            });
+        }
     }
 
     /**
@@ -334,16 +503,17 @@ export class Level1 extends GameObject {
      * @param {() => void} onPlayerHit
      */
     handleOrbBulletInteractions(player = undefined, onPlayerHit = () => {}) {
-        const orbWave = this._orbWave;
-        orbWave?.forEachBullet((bullet) => {
-            if (
-                player?.vulnerable() &&
-                bullet.collider().intersectsWith(player.collider())
-            ) {
-                orbWave.removeBullet(bullet);
-                onPlayerHit();
-            }
-        });
+        for (const orbWave of [...this._orbWaves]) {
+            orbWave.forEachBullet((bullet) => {
+                if (
+                    player?.vulnerable() &&
+                    bullet.collider().intersectsWith(player.collider())
+                ) {
+                    orbWave.removeBullet(bullet);
+                    onPlayerHit();
+                }
+            });
+        }
     }
 
     /**
@@ -399,8 +569,7 @@ export class Level1 extends GameObject {
      * @param {() => void} onPlayerHit
      */
     handleTurretBulletInteractions(player = undefined, onPlayerHit = () => {}) {
-        const turretWave = this._turretWave;
-        if (turretWave) {
+        for (const turretWave of [...this._turretWaves]) {
             turretWave.forEachBullet((bullet) => {
                 if (turretWave.bulletOutOfSight(bullet)) {
                     turretWave.removeBullet(bullet);
@@ -423,8 +592,7 @@ export class Level1 extends GameObject {
         player = undefined,
         onPlayerCollision = () => {}
     ) {
-        const alienWave = this._alienWave;
-        if (alienWave) {
+        for (const alienWave of [...this._alienWaves]) {
             alienWave.forEachAlien((alien) => {
                 if (alien.finishedManeuver()) {
                     alienWave.removeAlien(alien);
@@ -448,8 +616,7 @@ export class Level1 extends GameObject {
         player = undefined,
         onPlayerCollision = () => {}
     ) {
-        const asteroidWave = this._asteroidWave;
-        if (asteroidWave) {
+        for (const asteroidWave of [...this._asteroidWaves]) {
             asteroidWave.forEachAsteroid((asteroid) => {
                 if (asteroid.finishedManeuver()) {
                     asteroidWave.removeAsteroid(asteroid);
@@ -470,8 +637,7 @@ export class Level1 extends GameObject {
      * @param {() => void} onPlayerHit
      */
     handleAlienBulletInteractions(player = undefined, onPlayerHit = () => {}) {
-        const alienWave = this._alienWave;
-        if (alienWave) {
+        for (const alienWave of [...this._alienWaves]) {
             alienWave.forEachAlienBullet((bullet) => {
                 if (bullet.outOfSight()) {
                     alienWave.removeAlienBullet(bullet);
@@ -496,10 +662,6 @@ export class Level1 extends GameObject {
         if (this._textBox?.finished()) {
             this.removeChild(this._textBox);
             this._textBox = null;
-        }
-        if (this._planet?.outOfSight(this._dstRect)) {
-            this.removeChild(this._planet);
-            this._planet = null;
         }
     }
 

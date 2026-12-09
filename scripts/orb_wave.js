@@ -134,6 +134,21 @@ export class OrbWave extends GameObject {
     }
 
     /**
+     * @param {number} minFireTimeoutMs
+     * @param {number} maxFireTimeoutMs
+     * @param {number} maxOrbs
+     */
+    changeFireConfig(minFireTimeoutMs, maxFireTimeoutMs, maxOrbs) {
+        this._minFireTimeoutMs = minFireTimeoutMs;
+        this._maxFireTimeoutMs = maxFireTimeoutMs;
+        this._maxOrbs = maxOrbs;
+        this.forEachOrb((orb) =>
+            orb.changeFireConfig(minFireTimeoutMs, maxFireTimeoutMs)
+        );
+        this._trySpawnPendingOrb();
+    }
+
+    /**
      * @param {() => void} onFinished
      */
     windDown(onFinished) {
@@ -142,6 +157,7 @@ export class OrbWave extends GameObject {
         this._spawnTimeout.set(0);
         this.removeChild(this._spawnTimeout);
         this._onWindDownFinished = onFinished;
+        this.forEachOrb((orb) => orb.retreat(this.removeOrb));
         this._finishWindDownIfPossible();
     }
 

@@ -5,7 +5,9 @@ export class Sequence extends GameObject {
     /**
      * Entries run in the given order; ms is the delay after the previous entry
      * (or after the sequence starts for the first entry).
-     * @param {{ ms: number, fn: () => void }[]} entries
+     * until optionally holds an entry at its delay until a condition is met.
+     * Time spent waiting does not shorten subsequent entries.
+     * @param {{ ms: number, fn: () => void, until?: () => boolean }[]} entries
      */
     constructor(entries = []) {
         super(new Vector2(0, 0), 'Sequence');
@@ -26,6 +28,10 @@ export class Sequence extends GameObject {
             this._entries[this._nextEntryIdx].ms <= this._elapsedMs
         ) {
             const entry = this._entries[this._nextEntryIdx];
+            if (entry.until && !entry.until()) {
+                this._elapsedMs = entry.ms;
+                return;
+            }
             this._elapsedMs -= entry.ms;
             this._nextEntryIdx++;
             entry.fn();

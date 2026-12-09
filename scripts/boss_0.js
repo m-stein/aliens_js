@@ -433,6 +433,10 @@ export class Boss0 extends GameObject {
         sound.play();
     }
 
+    defeated() {
+        return this._lifePercentage === 0;
+    }
+
     /**
      * @param {number} elapsedMs
      */

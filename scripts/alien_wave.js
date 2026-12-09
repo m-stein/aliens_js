@@ -17,6 +17,8 @@ export class AlienWave extends GameObject {
      *   maxSpawnTimeoutMs: number,
      *   minFireTimeoutMs: number,
      *   maxFireTimeoutMs: number,
+     *   burstCount?: number,
+     *   burstIntervalMs?: number,
      *   onAlienSpawned: (numAliensSpawned: number) => void
      * }} args
      */
@@ -42,8 +44,8 @@ export class AlienWave extends GameObject {
         this._curveVerticalShift = 0;
         this._curveAmplFactor = 0;
 
-        this._burstMaxCount = 5;
-        this._burstIntervalMs = 300;
+        this._burstMaxCount = args.burstCount ?? 5;
+        this._burstIntervalMs = args.burstIntervalMs ?? 300;
         this._burstActive = false;
         this._burstCount = 0;
         this._burstTimeout = new Timeout(this._burstIntervalMs, () => {
