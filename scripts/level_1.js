@@ -142,7 +142,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                ms: 20000,
+                ms: 10000,
                 fn: () => {
                     assertNotNull(this._alienWave);
                     const alienWave = this._alienWave;
@@ -155,7 +155,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                ms: 30000,
+                ms: 10000,
                 fn: () => {
                     assertNotNull(this._asteroidWave);
                     const asteroidWave = this._asteroidWave;
@@ -168,7 +168,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                ms: 35000,
+                ms: 5000,
                 fn: () => {
                     assertNotNull(this._turretWave);
                     const turretWave = this._turretWave;
