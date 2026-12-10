@@ -10,6 +10,8 @@ import { randomInt } from 'jet/math.js';
 import {
     DRAW_COLLIDERS,
     DRAW_COLLIDERS_COLOR,
+    HIT_FLASH_DURATION_MS,
+    HIT_FLASH_FRAME_MS,
     ORB_BULLET_SPEED,
     ORB_BULLET_TURN_SPEED,
 } from './parameters.js';
@@ -21,8 +23,6 @@ const BOSS_0_TARGET_OFFSET_Y = 7;
 const BOSS_0_HOVER_AMPLITUDE = 12;
 const BOSS_0_HOVER_PERIOD_MS = 2000;
 const BOSS_0_FIRE_INTERVAL_MS = 250;
-const BOSS_0_HIT_DURATION_MS = 600;
-const BOSS_0_HIT_FRAME_MS = 1000 / 10;
 const BOSS_0_DAMAGE_PER_HIT = 2;
 const BOSS_0_RIFLE_TIP_OFFSETS = [new Vector2(27, 84), new Vector2(101, 84)];
 const BOSS_0_PHASE_2_LIFE_PERCENTAGE = (100 * 2) / 3;
@@ -425,7 +425,7 @@ export class Boss0 extends GameObject {
             this._lifePercentage - BOSS_0_DAMAGE_PER_HIT
         );
         this._updatePhases();
-        this._hitRemainingMs = BOSS_0_HIT_DURATION_MS;
+        this._hitRemainingMs = HIT_FLASH_DURATION_MS;
         this._bossSprite.goToFrame(1);
         const sound = this._explosionSound.htmlElement;
         sound.pause();
@@ -445,10 +445,10 @@ export class Boss0 extends GameObject {
             return;
         }
         this._hitRemainingMs = Math.max(0, this._hitRemainingMs - elapsedMs);
-        const hitElapsedMs = BOSS_0_HIT_DURATION_MS - this._hitRemainingMs;
+        const hitElapsedMs = HIT_FLASH_DURATION_MS - this._hitRemainingMs;
         const frameIdx =
             this._hitRemainingMs > 0
-                ? 1 - (Math.floor(hitElapsedMs / BOSS_0_HIT_FRAME_MS) % 2)
+                ? 1 - (Math.floor(hitElapsedMs / HIT_FLASH_FRAME_MS) % 2)
                 : 0;
         this._bossSprite.goToFrame(frameIdx);
     }

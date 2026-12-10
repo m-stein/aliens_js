@@ -2,6 +2,10 @@
 export const DRAW_COLLIDERS = false;
 export const DRAW_COLLIDERS_COLOR = 'rgb(255,0,0)';
 
+/* Hit animation */
+export const HIT_FLASH_DURATION_MS = 600;
+export const HIT_FLASH_FRAME_MS = 1000 / 10;
+
 /* Orb bullets: pixels/ms, radians/ms, ms */
 export const ORB_BULLET_SPEED = 100 / 1000;
 export const ORB_BULLET_TURN_SPEED = Math.PI / 2 / 1000;

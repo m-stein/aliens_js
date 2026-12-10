@@ -427,9 +427,11 @@ export class Level1 extends GameObject {
                     return;
                 }
                 if (bullet.collider().intersectsWith(orb.collider())) {
-                    orb.startExplosion(orbWave.removeOrb);
+                    const destroyed = orb.hit(orbWave.removeOrb);
                     onHit();
-                    onScored(SCORE_PER_ORB, SCORE_BONUS_INCR_PER_ORB);
+                    if (destroyed) {
+                        onScored(SCORE_PER_ORB, SCORE_BONUS_INCR_PER_ORB);
+                    }
                     hit = true;
                 }
             });

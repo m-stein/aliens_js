@@ -8,6 +8,8 @@ import { randomInt } from 'jet/math.js';
 import {
     DRAW_COLLIDERS,
     DRAW_COLLIDERS_COLOR,
+    HIT_FLASH_DURATION_MS,
+    HIT_FLASH_FRAME_MS,
     ORB_BULLET_SPEED,
     ORB_BULLET_TURN_SPEED,
 } from './parameters.js';
@@ -15,6 +17,7 @@ import { OrbBullet } from './orb_bullet.js';
 
 const ORB_HOVER_AMPLITUDE = 4;
 const ORB_HOVER_PERIOD_MS = 2000;
+const ORB_HITS_TO_DESTROY = 5;
 
 export class Orb extends GameObject {
     static State = createEnum({
@@ -52,6 +55,8 @@ export class Orb extends GameObject {
         }
         this._envRect = args.envRect;
         this._state = Orb.State.Alive;
+        this._numHits = 0;
+        this._hitRemainingMs = 0;
         this._speed = 100 / 1000;
         this._waitDurationMs = 2000;
         this._waitRemainingMs = 0;
@@ -64,7 +69,8 @@ export class Orb extends GameObject {
         this._laserSound = args.laserSound;
         this._getTargetPosition = args.getTargetPosition;
         this._addBulletFn = args.addBulletFn;
-        this._orbSprite = new Sprite(args.orbImg, new Vector2(32, 32), 7, 1);
+        this._orbSprite = new Sprite(args.orbImg, new Vector2(32, 32), 8, 1);
+        this._hitSprite = new Sprite(args.orbImg, new Vector2(32, 32), 8, 1, 7);
         this._orbFrameIdx = new TimedValue([
             { ms: 1000, value: 0 },
             { ms: 1000, value: 1 },
@@ -214,6 +220,7 @@ export class Orb extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
+        this._updateHitAnimation(elapsedMs);
         if (this._state === Orb.State.Alive) {
             this._orbSprite.goToFrame(this._orbFrameIdx.value());
             if (this._onRetreated) {
@@ -273,6 +280,39 @@ export class Orb extends GameObject {
             22,
             22
         );
+    }
+
+    /**
+     * @param {(orb: Orb) => void} finishedFn
+     * @returns {boolean} Whether this hit destroyed the orb.
+     */
+    hit(finishedFn) {
+        if (!this.vulnerable()) {
+            return false;
+        }
+        this._numHits++;
+        this._hitRemainingMs = HIT_FLASH_DURATION_MS;
+        this._updateHitAnimation(0);
+        if (this._numHits < ORB_HITS_TO_DESTROY) {
+            return false;
+        }
+        this.startExplosion(finishedFn);
+        return true;
+    }
+
+    /** @param {number} elapsedMs */
+    _updateHitAnimation(elapsedMs) {
+        this._hitRemainingMs = Math.max(0, this._hitRemainingMs - elapsedMs);
+        const hitElapsedMs = HIT_FLASH_DURATION_MS - this._hitRemainingMs;
+        const showOverlay =
+            this._hitRemainingMs > 0 &&
+            Math.floor(hitElapsedMs / HIT_FLASH_FRAME_MS) % 2 === 0;
+        const hasOverlay = this._orbSprite._children.includes(this._hitSprite);
+        if (showOverlay && !hasOverlay) {
+            this._orbSprite.addChild(this._hitSprite);
+        } else if (!showOverlay && hasOverlay) {
+            this._orbSprite.removeChild(this._hitSprite);
+        }
     }
 
     /**
