@@ -157,7 +157,6 @@ export class OrbWave extends GameObject {
         this._spawnTimeout.set(0);
         this.removeChild(this._spawnTimeout);
         this._onWindDownFinished = onFinished;
-        this.forEachOrb((orb) => orb.retreat(this.removeOrb));
         this._finishWindDownIfPossible();
     }
 

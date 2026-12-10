@@ -63,8 +63,6 @@ export class Orb extends GameObject {
         this._minFireTimeoutMs = args.minFireTimeoutMs;
         this._maxFireTimeoutMs = args.maxFireTimeoutMs;
         this._fireRemainingMs = this._newFireTimeout();
-        /** @type {((orb: Orb) => void) | null} */
-        this._onRetreated = null;
         this._bulletImg = args.bulletImg;
         this._laserSound = args.laserSound;
         this._getTargetPosition = args.getTargetPosition;
@@ -179,13 +177,6 @@ export class Orb extends GameObject {
         );
     }
 
-    /** @param {(orb: Orb) => void} onRetreated */
-    retreat(onRetreated) {
-        if (this.vulnerable()) {
-            this._onRetreated = onRetreated;
-        }
-    }
-
     /**
      * @param {number} elapsedSinceFiredMs
      */
@@ -223,16 +214,6 @@ export class Orb extends GameObject {
         this._updateHitAnimation(elapsedMs);
         if (this._state === Orb.State.Alive) {
             this._orbSprite.goToFrame(this._orbFrameIdx.value());
-            if (this._onRetreated) {
-                this.position.y -= this._speed * elapsedMs;
-                if (
-                    this.position.y + this._orbSprite.frameHeight() <
-                    this._envRect.top
-                ) {
-                    this._onRetreated(this);
-                }
-                return;
-            }
             // Advance to each shot so its origin and remaining bullet time match.
             while (elapsedMs >= this._fireRemainingMs) {
                 this._updatePosition(this._fireRemainingMs);
