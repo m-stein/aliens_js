@@ -149,6 +149,9 @@ export class Level1 extends GameObject {
             this.addChild(this._turretWave);
         };
         const startAsteroids = () => {
+            if (this._asteroidWave) {
+                return;
+            }
             this._asteroidWave = new AsteroidWave({
                 dstRect: args.dstRect,
                 asteroidParams: args.asteroidParams,
@@ -162,13 +165,42 @@ export class Level1 extends GameObject {
             this._windDownWave(this._asteroidWave, this._asteroidWaves);
             this._asteroidWave = null;
         };
-        const stopWaves = () => {
+        /** @param {boolean} keepAsteroids */
+        const stopWaves = (keepAsteroids) => {
             stopAliens();
-            stopAsteroids();
+            if (!keepAsteroids) {
+                stopAsteroids();
+            }
             this._windDownWave(this._turretWave, this._turretWaves);
             this._turretWave = null;
             this._windDownWave(this._orbWave, this._orbWaves);
             this._orbWave = null;
+        };
+        /** @param {'moderate' | 'fast' | 'heavy'} intensity */
+        const startOrbs = (intensity) => {
+            const profiles = {
+                moderate: { fire: [2500, 4000], spawn: [5500, 7500], max: 2 },
+                fast: { fire: [1200, 2000], spawn: [5500, 7500], max: 2 },
+                heavy: { fire: [900, 1500], spawn: [3500, 5000], max: 3 },
+            };
+            const profile = profiles[intensity];
+            this._orbWave = new OrbWave({
+                dstRect: args.dstRect,
+                orbImg: args.orbImg,
+                laserSound: args.alienLaserSfx,
+                maxOrbs: profile.max,
+                bulletImg: args.orbBulletImg,
+                bulletSound: args.orbBulletHummingSfx,
+                getTargetPosition: args.getPlayerCenter,
+                explosionSound: args.alienExplosionSfx,
+                explosionImg: args.explosionImg,
+                minSpawnTimeoutMs: profile.spawn[0],
+                maxSpawnTimeoutMs: profile.spawn[1],
+                minFireTimeoutMs: profile.fire[0],
+                maxFireTimeoutMs: profile.fire[1],
+            });
+            this._orbWaves.push(this._orbWave);
+            this.addChild(this._orbWave);
         };
         /** @param {string} text */
         const announce = (text) => {
@@ -186,19 +218,27 @@ export class Level1 extends GameObject {
         const enemiesGone = () =>
             this._alienWaves.length === 0 &&
             this._turretWaves.length === 0 &&
-            this._asteroidWaves.length === 0 &&
             this._orbWaves.length === 0;
+        /**
+         * @param {number} ms
+         * @param {string} text
+         * @param {boolean} nextHasAsteroids
+         */
+        const transition = (ms, text, nextHasAsteroids) => [
+            { ms, fn: () => stopWaves(nextHasAsteroids) },
+            {
+                ms: 0,
+                until: () =>
+                    enemiesGone() &&
+                    (nextHasAsteroids || this._asteroidWaves.length === 0),
+                fn: () => announce(text),
+            },
+        ];
 
         this._sequence = new Sequence([
             { ms: 2000, fn: () => announce('Alert: Squadron incoming!') },
             { ms: 0, until: textFinished, fn: () => startAliens('moderate') },
-            {
-                ms: 22000,
-                fn: () => {
-                    stopAliens();
-                    announce('Approaching guarded asteroid fields!');
-                },
-            },
+            ...transition(22000, 'Approaching guarded asteroid fields!', true),
             {
                 ms: 0,
                 until: textFinished,
@@ -208,85 +248,45 @@ export class Level1 extends GameObject {
                 },
             },
             { ms: 24000, fn: () => startAliens('moderate') },
-            {
-                ms: 26000,
-                fn: () => {
-                    stopWaves();
-                    announce(
-                        'New weapon type detected by short range sensors!'
-                    );
-                },
-            },
-            {
-                ms: 0,
-                until: () => textFinished() && enemiesGone(),
-                fn: () => {
-                    this._orbWave = new OrbWave({
-                        dstRect: args.dstRect,
-                        orbImg: args.orbImg,
-                        laserSound: args.alienLaserSfx,
-                        maxOrbs: 2,
-                        bulletImg: args.orbBulletImg,
-                        bulletSound: args.orbBulletHummingSfx,
-                        getTargetPosition: args.getPlayerCenter,
-                        explosionSound: args.alienExplosionSfx,
-                        explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 5500,
-                        maxSpawnTimeoutMs: 7500,
-                        minFireTimeoutMs: 2500,
-                        maxFireTimeoutMs: 4000,
-                    });
-                    this._orbWaves.push(this._orbWave);
-                    this.addChild(this._orbWave);
-                },
-            },
+            ...transition(
+                26000,
+                'New weapon type detected by short range sensors!',
+                false
+            ),
+            { ms: 0, until: textFinished, fn: () => startOrbs('moderate') },
             { ms: 20000, fn: () => startAliens('many') },
-            {
-                ms: 26000,
-                fn: () => {
-                    stopAliens();
-                    announce('Heavily guarded Asteroid belt ahead!');
-                },
-            },
+            ...transition(26000, 'Heavily guarded Asteroid belt ahead!', true),
             {
                 ms: 0,
                 until: textFinished,
                 fn: () => {
                     startAsteroids();
-                    this._orbWave?.changeFireConfig(1200, 2000, 2);
+                    startOrbs('fast');
                 },
             },
             { ms: 24000, fn: () => startAliens('many') },
-            {
-                ms: 28000,
-                fn: () => {
-                    stopAliens();
-                    stopAsteroids();
-                    announce('Approaching the enemies main attack wave!');
-                },
-            },
+            ...transition(
+                28000,
+                'Approaching the enemies main attack wave!',
+                false
+            ),
             {
                 ms: 0,
                 until: textFinished,
                 fn: () => {
                     startTurrets(true);
-                    this._orbWave?.changeConfig(3500, 5000);
-                    this._orbWave?.changeFireConfig(900, 1500, 3);
+                    startOrbs('heavy');
                     startAliens('burst');
                 },
             },
-            {
-                ms: 32000,
-                fn: () => {
-                    stopWaves();
-                    announce(
-                        'The sensor readings are inconclusive...\fAlert: Heavily armed ship incoming!'
-                    );
-                },
-            },
+            ...transition(
+                32000,
+                'The sensor readings are inconclusive...\fAlert: Heavily armed ship incoming!',
+                false
+            ),
             {
                 ms: 0,
-                until: () => textFinished() && enemiesGone(),
+                until: textFinished,
                 fn: () => {
                     this._boss0 = new Boss0({
                         envRect: args.dstRect,
