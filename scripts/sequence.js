@@ -3,14 +3,27 @@ import { Vector2 } from 'jet/vector_2.js';
 
 export class Sequence extends GameObject {
     /**
-     * Entries run in the given order; ms is the delay after the previous entry
+     * Entries run in order. delayMs is the delay after the previous entry
      * (or after the sequence starts for the first entry).
-     * until optionally holds an entry at its delay until a condition is met.
-     * Time spent waiting does not shorten subsequent entries.
-     * @param {{ ms: number, fn: () => void, until?: () => boolean }[]} entries
+     * A when entry runs once its condition is true. Time spent waiting for
+     * that condition does not shorten subsequent delays.
+     * @param {(
+     *   { delayMs: number, when?: never, fn: () => void } |
+     *   { when: () => boolean, delayMs?: never, fn: () => void }
+     * )[]} entries
      */
     constructor(entries = []) {
         super(new Vector2(0, 0), 'Sequence');
+
+        for (const entry of entries) {
+            const hasDelay = 'delayMs' in entry;
+            const hasCondition = 'when' in entry;
+            if (hasDelay === hasCondition) {
+                throw new TypeError(
+                    'Sequence entries must specify exactly one of delayMs or when'
+                );
+            }
+        }
 
         this._entries = [...entries];
         this._elapsedMs = 0;
@@ -23,16 +36,17 @@ export class Sequence extends GameObject {
     update(elapsedMs) {
         this._elapsedMs += elapsedMs;
 
-        while (
-            this._nextEntryIdx < this._entries.length &&
-            this._entries[this._nextEntryIdx].ms <= this._elapsedMs
-        ) {
+        while (this._nextEntryIdx < this._entries.length) {
             const entry = this._entries[this._nextEntryIdx];
-            if (entry.until && !entry.until()) {
-                this._elapsedMs = entry.ms;
+            if (entry.delayMs !== undefined) {
+                if (entry.delayMs > this._elapsedMs) {
+                    return;
+                }
+                this._elapsedMs -= entry.delayMs;
+            } else if (!entry.when()) {
+                this._elapsedMs = 0;
                 return;
             }
-            this._elapsedMs -= entry.ms;
             this._nextEntryIdx++;
             entry.fn();
         }
