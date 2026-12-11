@@ -111,7 +111,6 @@ export class TurretWave extends GameObject {
     windDown(onFinished) {
         this.removeChild(this._spawnTimeout);
         this._onWindDownFinished = onFinished;
-        this.forEachTurret((turret) => turret.retreat());
         this._finishWindDownIfPossible();
     }
 
