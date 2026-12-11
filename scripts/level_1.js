@@ -97,8 +97,13 @@ export class Level1 extends GameObject {
             },
             {
                 ms: 0,
-                until: () => this._textBox === null,
+                until: () => this._textBox?.finished() ?? false,
                 fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+
                     this._alienWave = new AlienWave({
                         dstRect: args.dstRect,
                         alienExplosionSfx: args.alienExplosionSfx,
@@ -148,8 +153,13 @@ export class Level1 extends GameObject {
             },
             {
                 ms: 0,
-                until: () => this._textBox === null,
+                until: () => this._textBox?.finished() ?? false,
                 fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
                         bulletImg: args.alienBulletImg,
@@ -236,8 +246,13 @@ export class Level1 extends GameObject {
             },
             {
                 ms: 0,
-                until: () => this._textBox === null,
+                until: () => this._textBox?.finished() ?? false,
                 fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+
                     this._orbWave = new OrbWave({
                         dstRect: args.dstRect,
                         orbImg: args.orbImg,
@@ -314,8 +329,13 @@ export class Level1 extends GameObject {
             },
             {
                 ms: 0,
-                until: () => this._textBox === null,
+                until: () => this._textBox?.finished() ?? false,
                 fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+
                     this._asteroidWave = new AsteroidWave({
                         dstRect: args.dstRect,
                         asteroidParams: args.asteroidParams,
@@ -407,8 +427,13 @@ export class Level1 extends GameObject {
             },
             {
                 ms: 0,
-                until: () => this._textBox === null,
+                until: () => this._textBox?.finished() ?? false,
                 fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
                         bulletImg: args.alienBulletImg,
@@ -500,8 +525,13 @@ export class Level1 extends GameObject {
             },
             {
                 ms: 0,
-                until: () => this._textBox === null,
+                until: () => this._textBox?.finished() ?? false,
                 fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+
                     this._boss0 = new Boss0({
                         envRect: args.dstRect,
                         bossImg: args.bossImg,
@@ -546,7 +576,16 @@ export class Level1 extends GameObject {
                     this.addChild(this._textBox);
                 },
             },
-            { ms: 0, until: () => this._textBox === null, fn: () => {} },
+            {
+                ms: 0,
+                until: () => this._textBox?.finished() ?? false,
+                fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+                },
+            },
             {
                 ms: 2500,
                 fn: () => {
@@ -562,7 +601,16 @@ export class Level1 extends GameObject {
                     this.addChild(this._textBox);
                 },
             },
-            { ms: 0, until: () => this._textBox === null, fn: () => {} },
+            {
+                ms: 0,
+                until: () => this._textBox?.finished() ?? false,
+                fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+                },
+            },
             {
                 ms: 2500,
                 fn: () => {
@@ -860,10 +908,6 @@ export class Level1 extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
-        if (this._textBox?.finished()) {
-            this.removeChild(this._textBox);
-            this._textBox = null;
-        }
     }
 
     /**
