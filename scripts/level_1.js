@@ -6,6 +6,7 @@ import { Boss0 } from './boss_0.js';
 import { StaticBgObject } from './static_bg_object.js';
 import { Sequence } from './sequence.js';
 import { TextBox } from './text_box.js';
+import { assertNotNull } from 'jet/assertions.js';
 import { GameObject } from 'jet/game_object.js';
 import { Sprite } from 'jet/sprite.js';
 import { Vector2 } from 'jet/vector_2.js';
@@ -96,7 +97,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                when: () => this._textBox?.finished() ?? false,
+                when: () => this._textBox?.finished() === true,
                 fn: () => {
                     if (this._textBox) {
                         this.removeChild(this._textBox);
@@ -124,20 +125,17 @@ export class Level1 extends GameObject {
             {
                 delayMs: 22000,
                 fn: () => {
-                    const alienWave = this._alienWave;
-                    alienWave?.windDown(() => {
-                        this.removeChild(alienWave);
-                        this._alienWave = null;
-                    });
+                    this._alienWave?.windDown();
                 },
             },
 
             {
-                when: () =>
-                    this._alienWave === null &&
-                    this._turretWave === null &&
-                    this._orbWave === null,
+                when: () => this._alienWave?.windDownFinished() === true,
                 fn: () => {
+                    assertNotNull(this._alienWave);
+                    this.removeChild(this._alienWave);
+                    this._alienWave = null;
+
                     this._textBox = new TextBox(
                         'Approaching guarded asteroid fields!',
                         2,
@@ -150,7 +148,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                when: () => this._textBox?.finished() ?? false,
+                when: () => this._textBox?.finished() === true,
                 fn: () => {
                     if (this._textBox) {
                         this.removeChild(this._textBox);
@@ -202,33 +200,29 @@ export class Level1 extends GameObject {
             {
                 delayMs: 26000,
                 fn: () => {
-                    const alienWave = this._alienWave;
-                    alienWave?.windDown(() => {
-                        this.removeChild(alienWave);
-                        this._alienWave = null;
-                    });
-
-                    const asteroidWave = this._asteroidWave;
-                    asteroidWave?.windDown(() => {
-                        this.removeChild(asteroidWave);
-                        this._asteroidWave = null;
-                    });
-
-                    const turretWave = this._turretWave;
-                    turretWave?.windDown(() => {
-                        this.removeChild(turretWave);
-                        this._turretWave = null;
-                    });
+                    this._alienWave?.windDown();
+                    this._asteroidWave?.windDown();
+                    this._turretWave?.windDown();
                 },
             },
 
             {
                 when: () =>
-                    this._alienWave === null &&
-                    this._turretWave === null &&
-                    this._orbWave === null &&
-                    this._asteroidWave === null,
+                    this._alienWave?.windDownFinished() === true &&
+                    this._asteroidWave?.windDownFinished() === true &&
+                    this._turretWave?.windDownFinished() === true,
                 fn: () => {
+                    assertNotNull(this._alienWave);
+                    assertNotNull(this._asteroidWave);
+                    assertNotNull(this._turretWave);
+
+                    this.removeChild(this._alienWave);
+                    this._alienWave = null;
+                    this.removeChild(this._asteroidWave);
+                    this._asteroidWave = null;
+                    this.removeChild(this._turretWave);
+                    this._turretWave = null;
+
                     this._textBox = new TextBox(
                         'New weapon type detected by short range sensors!',
                         2,
@@ -241,7 +235,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                when: () => this._textBox?.finished() ?? false,
+                when: () => this._textBox?.finished() === true,
                 fn: () => {
                     if (this._textBox) {
                         this.removeChild(this._textBox);
@@ -290,26 +284,24 @@ export class Level1 extends GameObject {
             {
                 delayMs: 26000,
                 fn: () => {
-                    const alienWave = this._alienWave;
-                    alienWave?.windDown(() => {
-                        this.removeChild(alienWave);
-                        this._alienWave = null;
-                    });
-
-                    const orbWave = this._orbWave;
-                    orbWave?.windDown(() => {
-                        this.removeChild(orbWave);
-                        this._orbWave = null;
-                    });
+                    this._alienWave?.windDown();
+                    this._orbWave?.windDown();
                 },
             },
 
             {
                 when: () =>
-                    this._alienWave === null &&
-                    this._turretWave === null &&
-                    this._orbWave === null,
+                    this._alienWave?.windDownFinished() === true &&
+                    this._orbWave?.windDownFinished() === true,
                 fn: () => {
+                    assertNotNull(this._alienWave);
+                    assertNotNull(this._orbWave);
+
+                    this.removeChild(this._alienWave);
+                    this._alienWave = null;
+                    this.removeChild(this._orbWave);
+                    this._orbWave = null;
+
                     this._textBox = new TextBox(
                         'Heavily guarded Asteroid belt ahead!',
                         2,
@@ -322,7 +314,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                when: () => this._textBox?.finished() ?? false,
+                when: () => this._textBox?.finished() === true,
                 fn: () => {
                     if (this._textBox) {
                         this.removeChild(this._textBox);
@@ -379,33 +371,29 @@ export class Level1 extends GameObject {
             {
                 delayMs: 28000,
                 fn: () => {
-                    const alienWave = this._alienWave;
-                    alienWave?.windDown(() => {
-                        this.removeChild(alienWave);
-                        this._alienWave = null;
-                    });
-
-                    const asteroidWave = this._asteroidWave;
-                    asteroidWave?.windDown(() => {
-                        this.removeChild(asteroidWave);
-                        this._asteroidWave = null;
-                    });
-
-                    const orbWave = this._orbWave;
-                    orbWave?.windDown(() => {
-                        this.removeChild(orbWave);
-                        this._orbWave = null;
-                    });
+                    this._alienWave?.windDown();
+                    this._asteroidWave?.windDown();
+                    this._orbWave?.windDown();
                 },
             },
 
             {
                 when: () =>
-                    this._alienWave === null &&
-                    this._turretWave === null &&
-                    this._orbWave === null &&
-                    this._asteroidWave === null,
+                    this._alienWave?.windDownFinished() === true &&
+                    this._asteroidWave?.windDownFinished() === true &&
+                    this._orbWave?.windDownFinished() === true,
                 fn: () => {
+                    assertNotNull(this._alienWave);
+                    assertNotNull(this._asteroidWave);
+                    assertNotNull(this._orbWave);
+
+                    this.removeChild(this._alienWave);
+                    this._alienWave = null;
+                    this.removeChild(this._asteroidWave);
+                    this._asteroidWave = null;
+                    this.removeChild(this._orbWave);
+                    this._orbWave = null;
+
                     this._textBox = new TextBox(
                         'Approaching the enemies main attack wave!',
                         2,
@@ -418,7 +406,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                when: () => this._textBox?.finished() ?? false,
+                when: () => this._textBox?.finished() === true,
                 fn: () => {
                     if (this._textBox) {
                         this.removeChild(this._textBox);
@@ -475,33 +463,29 @@ export class Level1 extends GameObject {
             {
                 delayMs: 32000,
                 fn: () => {
-                    const alienWave = this._alienWave;
-                    alienWave?.windDown(() => {
-                        this.removeChild(alienWave);
-                        this._alienWave = null;
-                    });
-
-                    const turretWave = this._turretWave;
-                    turretWave?.windDown(() => {
-                        this.removeChild(turretWave);
-                        this._turretWave = null;
-                    });
-
-                    const orbWave = this._orbWave;
-                    orbWave?.windDown(() => {
-                        this.removeChild(orbWave);
-                        this._orbWave = null;
-                    });
+                    this._alienWave?.windDown();
+                    this._turretWave?.windDown();
+                    this._orbWave?.windDown();
                 },
             },
 
             {
                 when: () =>
-                    this._alienWave === null &&
-                    this._turretWave === null &&
-                    this._orbWave === null &&
-                    this._asteroidWave === null,
+                    this._alienWave?.windDownFinished() === true &&
+                    this._turretWave?.windDownFinished() === true &&
+                    this._orbWave?.windDownFinished() === true,
                 fn: () => {
+                    assertNotNull(this._alienWave);
+                    assertNotNull(this._turretWave);
+                    assertNotNull(this._orbWave);
+
+                    this.removeChild(this._alienWave);
+                    this._alienWave = null;
+                    this.removeChild(this._turretWave);
+                    this._turretWave = null;
+                    this.removeChild(this._orbWave);
+                    this._orbWave = null;
+
                     this._textBox = new TextBox(
                         'The sensor readings are inconclusive...\fAlert: Heavily armed ship incoming!',
                         2,
@@ -514,7 +498,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                when: () => this._textBox?.finished() ?? false,
+                when: () => this._textBox?.finished() === true,
                 fn: () => {
                     if (this._textBox) {
                         this.removeChild(this._textBox);
@@ -565,7 +549,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                when: () => this._textBox?.finished() ?? false,
+                when: () => this._textBox?.finished() === true,
                 fn: () => {
                     if (this._textBox) {
                         this.removeChild(this._textBox);
@@ -589,7 +573,7 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                when: () => this._textBox?.finished() ?? false,
+                when: () => this._textBox?.finished() === true,
                 fn: () => {
                     if (this._textBox) {
                         this.removeChild(this._textBox);

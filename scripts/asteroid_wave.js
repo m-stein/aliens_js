@@ -33,8 +33,7 @@ export class AsteroidWave extends GameObject {
         /** @type {Asteroid[]} */
         this._asteroids = [];
 
-        /** @type {(() => void) | null} */
-        this._onWindDownFinished = null;
+        this._windingDown = false;
 
         this._spawnTimeout = new Timeout(0, this._spawnAsteroid);
         this.addChild(this._spawnTimeout);
@@ -59,7 +58,6 @@ export class AsteroidWave extends GameObject {
             this._asteroids.splice(idx, 1);
         }
         this.removeChild(asteroid);
-        this._finishWindDownIfPossible();
     };
 
     /**
@@ -71,13 +69,13 @@ export class AsteroidWave extends GameObject {
         this._maxSpawnTimeoutMs = maxSpawnTimeoutMs;
     }
 
-    /**
-     * @param {() => void} onFinished
-     */
-    windDown(onFinished) {
+    windDown() {
+        this._windingDown = true;
         this.removeChild(this._spawnTimeout);
-        this._onWindDownFinished = onFinished;
-        this._finishWindDownIfPossible();
+    }
+
+    windDownFinished() {
+        return this._windingDown && this._asteroids.length === 0;
     }
 
     /**
@@ -110,15 +108,6 @@ export class AsteroidWave extends GameObject {
         this.addChild(asteroid);
         this._spawnTimeout.set(this._newSpawnTimeoutMs());
     };
-
-    _finishWindDownIfPossible() {
-        if (this._onWindDownFinished === null || this._asteroids.length > 0) {
-            return;
-        }
-        const onFinished = this._onWindDownFinished;
-        this._onWindDownFinished = null;
-        onFinished();
-    }
 
     /**
      * @returns {number}

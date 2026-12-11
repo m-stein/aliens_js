@@ -52,8 +52,6 @@ export class OrbWave extends GameObject {
         this._bullets = [];
         /** @type {{ bullet: import('./orb_bullet.js').OrbBullet, elapsedMs: number }[]} */
         this._pendingBullets = [];
-        /** @type {(() => void) | null} */
-        this._onWindDownFinished = null;
 
         this._spawnTimeout = new Timeout(0, this._spawnOrb);
         this.addChild(this._spawnTimeout);
@@ -88,7 +86,6 @@ export class OrbWave extends GameObject {
             this._updateBulletSound();
         }
         this.removeChild(bullet);
-        this._finishWindDownIfPossible();
     }
 
     _updateBulletSound() {
@@ -121,7 +118,6 @@ export class OrbWave extends GameObject {
         }
         this.removeChild(orb);
         this._trySpawnPendingOrb();
-        this._finishWindDownIfPossible();
     };
 
     /**
@@ -148,16 +144,20 @@ export class OrbWave extends GameObject {
         this._trySpawnPendingOrb();
     }
 
-    /**
-     * @param {() => void} onFinished
-     */
-    windDown(onFinished) {
+    windDown() {
         this._spawningEnabled = false;
         this._spawnPending = false;
         this._spawnTimeout.set(0);
         this.removeChild(this._spawnTimeout);
-        this._onWindDownFinished = onFinished;
-        this._finishWindDownIfPossible();
+    }
+
+    windDownFinished() {
+        return (
+            !this._spawningEnabled &&
+            this._orbs.length === 0 &&
+            this._bullets.length === 0 &&
+            this._pendingBullets.length === 0
+        );
     }
 
     /**
@@ -226,18 +226,4 @@ export class OrbWave extends GameObject {
             this._spawnOrb();
         }
     };
-
-    _finishWindDownIfPossible() {
-        if (
-            this._onWindDownFinished === null ||
-            this._orbs.length > 0 ||
-            this._bullets.length > 0 ||
-            this._pendingBullets.length > 0
-        ) {
-            return;
-        }
-        const onFinished = this._onWindDownFinished;
-        this._onWindDownFinished = null;
-        onFinished();
-    }
 }

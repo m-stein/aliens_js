@@ -32,8 +32,7 @@ export class TurretWave extends GameObject {
         this._turrets = [];
         /** @type {import('./alien_bullet.js').AlienBullet[]} */
         this._bullets = [];
-        /** @type {(() => void) | null} */
-        this._onWindDownFinished = null;
+        this._windingDown = false;
 
         this._spawnTimeout = new Timeout(0, this._spawnTurret);
         this.addChild(this._spawnTimeout);
@@ -67,7 +66,6 @@ export class TurretWave extends GameObject {
             this._turrets.splice(idx, 1);
         }
         this.removeChild(turret);
-        this._finishWindDownIfPossible();
     };
 
     /**
@@ -79,7 +77,6 @@ export class TurretWave extends GameObject {
             this._bullets.splice(idx, 1);
         }
         this.removeChild(bullet);
-        this._finishWindDownIfPossible();
     }
 
     /**
@@ -105,13 +102,17 @@ export class TurretWave extends GameObject {
         this._maxSpawnTimeoutMs = maxSpawnTimeoutMs;
     }
 
-    /**
-     * @param {() => void} onFinished
-     */
-    windDown(onFinished) {
+    windDown() {
+        this._windingDown = true;
         this.removeChild(this._spawnTimeout);
-        this._onWindDownFinished = onFinished;
-        this._finishWindDownIfPossible();
+    }
+
+    windDownFinished() {
+        return (
+            this._windingDown &&
+            this._turrets.length === 0 &&
+            this._bullets.length === 0
+        );
     }
 
     /**
@@ -153,19 +154,6 @@ export class TurretWave extends GameObject {
         this.addChild(turret);
         this._spawnTimeout.set(this._newSpawnTimeoutMs());
     };
-
-    _finishWindDownIfPossible() {
-        if (
-            this._onWindDownFinished === null ||
-            this._turrets.length > 0 ||
-            this._bullets.length > 0
-        ) {
-            return;
-        }
-        const onFinished = this._onWindDownFinished;
-        this._onWindDownFinished = null;
-        onFinished();
-    }
 
     /**
      * @returns {number}
