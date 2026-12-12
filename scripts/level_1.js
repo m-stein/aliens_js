@@ -82,11 +82,12 @@ export class Level1 extends GameObject {
         // Delays are relative to the preceding entry. Each wave type has at most
         // one wave at a time, kept until wind-down finishes.
         this._sequence = new Sequence([
+            // Wave 1: Moderate Aliens only
             {
                 delayMs: 2000,
                 fn: () => {
                     this._textBox = new TextBox(
-                        'Alert: Squadron incoming!',
+                        'OBC: I am picking up an incoming interceptor squadron of the alien forces!',
                         2,
                         5000,
                         args.font,
@@ -111,33 +112,62 @@ export class Level1 extends GameObject {
                         alienBulletImg: args.alienBulletImg,
                         alienImg: args.alienImg,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 6500,
-                        maxSpawnTimeoutMs: 9000,
+                        minSpawnTimeoutMs: 5000,
+                        maxSpawnTimeoutMs: 7000,
                         minFireTimeoutMs: 2200,
-                        maxFireTimeoutMs: 4500,
+                        maxFireTimeoutMs: 4200,
                         burstCount: 5,
-                        burstIntervalMs: 350,
+                        burstIntervalMs: 500,
                         onAlienSpawned: this._onAlienSpawned,
                     });
                     this.addChild(this._alienWave);
                 },
             },
             {
-                delayMs: 22000,
+                delayMs: 25000,
                 fn: () => {
                     this._alienWave?.windDown();
                 },
             },
-
             {
                 when: () => this._alienWave?.windDownFinished() === true,
                 fn: () => {
                     assertNotNull(this._alienWave);
                     this.removeChild(this._alienWave);
                     this._alienWave = null;
+                },
+            },
+
+            // Wave 2: Asteroids. then also moderate Turrets, then also moderate Aliens
+            {
+                delayMs: 0,
+                fn: () => {
+                    this._asteroidWave = new AsteroidWave({
+                        dstRect: args.dstRect,
+                        asteroidParams: args.asteroidParams,
+                        minSpawnTimeoutMs: 3500,
+                        maxSpawnTimeoutMs: 5500,
+                    });
+                    this.addChild(this._asteroidWave);
 
                     this._textBox = new TextBox(
-                        'Approaching guarded asteroid fields!',
+                        'OBC: We are approaching uncharted asteroid fields!',
+                        2,
+                        5000,
+                        args.font,
+                        args.textBoxTickSfx,
+                        args.textBoxOpenSfx
+                    );
+                    this.addChild(this._textBox);
+                },
+            },
+            {
+                delayMs: 15000,
+                fn: () => {
+                    assertNotNull(this._textBox);
+                    this.removeChild(this._textBox);
+                    this._textBox = new TextBox(
+                        'OBC: Watch out! I am detecting some kind of defense machinery nearby!',
                         2,
                         5000,
                         args.font,
@@ -150,10 +180,9 @@ export class Level1 extends GameObject {
             {
                 when: () => this._textBox?.finished() === true,
                 fn: () => {
-                    if (this._textBox) {
-                        this.removeChild(this._textBox);
-                        this._textBox = null;
-                    }
+                    assertNotNull(this._textBox);
+                    this.removeChild(this._textBox);
+                    this._textBox = null;
 
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
@@ -166,18 +195,10 @@ export class Level1 extends GameObject {
                         fireIntervalMs: 400,
                     });
                     this.addChild(this._turretWave);
-
-                    this._asteroidWave = new AsteroidWave({
-                        dstRect: args.dstRect,
-                        asteroidParams: args.asteroidParams,
-                        minSpawnTimeoutMs: 3500,
-                        maxSpawnTimeoutMs: 5500,
-                    });
-                    this.addChild(this._asteroidWave);
                 },
             },
             {
-                delayMs: 24000,
+                delayMs: 30000,
                 fn: () => {
                     this._alienWave = new AlienWave({
                         dstRect: args.dstRect,
@@ -188,10 +209,10 @@ export class Level1 extends GameObject {
                         explosionImg: args.explosionImg,
                         minSpawnTimeoutMs: 6500,
                         maxSpawnTimeoutMs: 9000,
-                        minFireTimeoutMs: 2200,
+                        minFireTimeoutMs: 2500,
                         maxFireTimeoutMs: 4500,
-                        burstCount: 5,
-                        burstIntervalMs: 350,
+                        burstCount: 3,
+                        burstIntervalMs: 300,
                         onAlienSpawned: this._onAlienSpawned,
                     });
                     this.addChild(this._alienWave);
@@ -205,12 +226,38 @@ export class Level1 extends GameObject {
                     this._turretWave?.windDown();
                 },
             },
-
             {
                 when: () =>
                     this._alienWave?.windDownFinished() === true &&
                     this._asteroidWave?.windDownFinished() === true &&
                     this._turretWave?.windDownFinished() === true,
+                fn: () => {
+                    assertNotNull(this._alienWave);
+                    assertNotNull(this._asteroidWave);
+                    assertNotNull(this._turretWave);
+
+                    this.removeChild(this._alienWave);
+                    this._alienWave = null;
+                    this.removeChild(this._asteroidWave);
+                    this._asteroidWave = null;
+                    this.removeChild(this._turretWave);
+                    this._turretWave = null;
+
+                    this._textBox = new TextBox(
+                        'New weapon type detected by short range sensors!',
+                        2,
+                        5000,
+                        args.font,
+                        args.textBoxTickSfx,
+                        args.textBoxOpenSfx
+                    );
+                    this.addChild(this._textBox);
+                },
+            },
+
+            // Wave 3: Moderate Orbs
+            {
+                delayMs: 0,
                 fn: () => {
                     assertNotNull(this._alienWave);
                     assertNotNull(this._asteroidWave);
