@@ -7,7 +7,12 @@ import { Sprite } from 'jet/sprite.js';
 import { TimedValue } from 'jet/timed_value.js';
 import { angleToUnitVector } from 'jet/math.js';
 import { createEnum } from 'jet/enum.js';
-import { DRAW_COLLIDERS, DRAW_COLLIDERS_COLOR } from './parameters.js';
+import {
+    DRAW_COLLIDERS,
+    DRAW_COLLIDERS_COLOR,
+    HIT_FLASH_DURATION_MS,
+    HIT_FLASH_FRAME_MS,
+} from './parameters.js';
 
 export class Turret extends GameObject {
     static State = createEnum({
@@ -37,6 +42,7 @@ export class Turret extends GameObject {
         this._envRect = args.envRect;
         this._fireIntervalMs = args.fireIntervalMs;
         this._numHits = 0;
+        this._hitRemainingMs = 0;
         this._state = Turret.State.Alive;
         this._initialX = this.position.x;
         this._horizontalMoveDurationMs = 500;
@@ -63,12 +69,9 @@ export class Turret extends GameObject {
         this._colliderOffset = new Vector2(8, 8);
         this._colliderSize = new Vector2(16, 16);
 
-        this._turretSprite = new Sprite(
-            args.turretImg,
-            new Vector2(32, 32),
-            8,
-            1
-        );
+        const turretFrameSize = new Vector2(32, 32);
+        this._turretSprite = new Sprite(args.turretImg, turretFrameSize, 9, 1);
+        this._hitSprite = new Sprite(args.turretImg, turretFrameSize, 9, 1, 8);
         this.addChild(this._turretSprite);
 
         this._explosionSound = args.explosionSound;
@@ -123,6 +126,7 @@ export class Turret extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
+        this._updateHitAnimation(elapsedMs);
         switch (this._state) {
             case Turret.State.Alive: {
                 this._turretSprite.goToFrame(this._turretFrameIdx.value());
@@ -232,6 +236,8 @@ export class Turret extends GameObject {
         }
 
         this._numHits++;
+        this._hitRemainingMs = HIT_FLASH_DURATION_MS;
+        this._updateHitAnimation(0);
         if (this._numHits < 3) {
             return false;
         }
@@ -248,6 +254,23 @@ export class Turret extends GameObject {
         sound.currentTime = 0;
         sound.play();
         return true;
+    }
+
+    /** @param {number} elapsedMs */
+    _updateHitAnimation(elapsedMs) {
+        this._hitRemainingMs = Math.max(0, this._hitRemainingMs - elapsedMs);
+        const hitElapsedMs = HIT_FLASH_DURATION_MS - this._hitRemainingMs;
+        const showOverlay =
+            this._hitRemainingMs > 0 &&
+            Math.floor(hitElapsedMs / HIT_FLASH_FRAME_MS) % 2 === 0;
+        const hasOverlay = this._turretSprite._children.includes(
+            this._hitSprite
+        );
+        if (showOverlay && !hasOverlay) {
+            this._turretSprite.addChild(this._hitSprite);
+        } else if (!showOverlay && hasOverlay) {
+            this._turretSprite.removeChild(this._hitSprite);
+        }
     }
 
     /**
