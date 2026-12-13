@@ -82,7 +82,7 @@ export class Level1 extends GameObject {
         // Delays are relative to the preceding entry. Each wave type has at most
         // one wave at a time, kept until wind-down finishes.
         this._sequence = new Sequence([
-
+            /*
             // Wave 1: Moderate Aliens only
             {
                 delayMs: 2000,
@@ -245,13 +245,13 @@ export class Level1 extends GameObject {
                     this._turretWave = null;
                 },
             },
-
-            // Wave 3: Moderate Orbs
+*/
+            // Wave 3: Orbs and then Aliens
             {
                 delayMs: 0,
                 fn: () => {
                     this._textBox = new TextBox(
-                        'New weapon type detected by short range sensors!',
+                        'OBS: Good job! But no time to lean back: Another wave is approaching... And this time they seem to be heavily shielded.',
                         2,
                         5000,
                         args.font,
@@ -264,25 +264,24 @@ export class Level1 extends GameObject {
             {
                 when: () => this._textBox?.finished() === true,
                 fn: () => {
-                    if (this._textBox) {
-                        this.removeChild(this._textBox);
-                        this._textBox = null;
-                    }
+                    assertNotNull(this._textBox);
+                    this.removeChild(this._textBox);
+                    this._textBox = null;
 
                     this._orbWave = new OrbWave({
                         dstRect: args.dstRect,
                         orbImg: args.orbImg,
                         laserSound: args.alienLaserSfx,
-                        maxOrbs: 2,
+                        maxOrbs: 3,
                         bulletImg: args.orbBulletImg,
                         bulletSound: args.orbBulletHummingSfx,
                         getTargetPosition: args.getPlayerCenter,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 5500,
-                        maxSpawnTimeoutMs: 7500,
-                        minFireTimeoutMs: 2500,
-                        maxFireTimeoutMs: 4000,
+                        minSpawnTimeoutMs: 5000,
+                        maxSpawnTimeoutMs: 7000,
+                        minFireTimeoutMs: 2200,
+                        maxFireTimeoutMs: 4200,
                     });
                     this.addChild(this._orbWave);
                 },
@@ -297,12 +296,12 @@ export class Level1 extends GameObject {
                         alienBulletImg: args.alienBulletImg,
                         alienImg: args.alienImg,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 3000,
-                        maxSpawnTimeoutMs: 4500,
-                        minFireTimeoutMs: 1500,
-                        maxFireTimeoutMs: 3200,
+                        minSpawnTimeoutMs: 5000,
+                        maxSpawnTimeoutMs: 7000,
+                        minFireTimeoutMs: 2200,
+                        maxFireTimeoutMs: 4200,
                         burstCount: 5,
-                        burstIntervalMs: 250,
+                        burstIntervalMs: 300,
                         onAlienSpawned: this._onAlienSpawned,
                     });
                     this.addChild(this._alienWave);
@@ -328,7 +327,13 @@ export class Level1 extends GameObject {
                     this._alienWave = null;
                     this.removeChild(this._orbWave);
                     this._orbWave = null;
+                },
+            },
 
+            // Wave 4: Asteroids again
+            {
+                delayMs: 0,
+                fn: () => {
                     this._textBox = new TextBox(
                         'Heavily guarded Asteroid belt ahead!',
                         2,
