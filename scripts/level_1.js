@@ -82,6 +82,7 @@ export class Level1 extends GameObject {
         // Delays are relative to the preceding entry. Each wave type has at most
         // one wave at a time, kept until wind-down finishes.
         this._sequence = new Sequence([
+
             // Wave 1: Moderate Aliens only
             {
                 delayMs: 2000,
@@ -242,16 +243,6 @@ export class Level1 extends GameObject {
                     this._asteroidWave = null;
                     this.removeChild(this._turretWave);
                     this._turretWave = null;
-
-                    this._textBox = new TextBox(
-                        'New weapon type detected by short range sensors!',
-                        2,
-                        5000,
-                        args.font,
-                        args.textBoxTickSfx,
-                        args.textBoxOpenSfx
-                    );
-                    this.addChild(this._textBox);
                 },
             },
 
@@ -259,17 +250,6 @@ export class Level1 extends GameObject {
             {
                 delayMs: 0,
                 fn: () => {
-                    assertNotNull(this._alienWave);
-                    assertNotNull(this._asteroidWave);
-                    assertNotNull(this._turretWave);
-
-                    this.removeChild(this._alienWave);
-                    this._alienWave = null;
-                    this.removeChild(this._asteroidWave);
-                    this._asteroidWave = null;
-                    this.removeChild(this._turretWave);
-                    this._turretWave = null;
-
                     this._textBox = new TextBox(
                         'New weapon type detected by short range sensors!',
                         2,
