@@ -332,7 +332,7 @@ export class Level1 extends GameObject {
                 },
             },
 */
-            // Wave 4: Asteroids, Orbs and Turrets, then also Aliens
+            // Wave 4: Asteroids first, then Orbs, Turrets and Aliens
             {
                 delayMs: 0,
                 fn: () => {
@@ -358,43 +358,51 @@ export class Level1 extends GameObject {
                     this._asteroidWave = new AsteroidWave({
                         dstRect: args.dstRect,
                         asteroidParams: args.asteroidParams,
-                        minSpawnTimeoutMs: 3500,
-                        maxSpawnTimeoutMs: 5500,
+                        minSpawnTimeoutMs: 6000,
+                        maxSpawnTimeoutMs: 8000,
                     });
                     this.addChild(this._asteroidWave);
-
+                },
+            },
+            {
+                delayMs: 7000,
+                fn: () => {
                     this._orbWave = new OrbWave({
                         dstRect: args.dstRect,
                         orbImg: args.orbImg,
                         laserSound: args.alienLaserSfx,
-                        maxOrbs: 2,
+                        maxOrbs: 3,
                         bulletImg: args.orbBulletImg,
                         bulletSound: args.orbBulletHummingSfx,
                         getTargetPosition: args.getPlayerCenter,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 5500,
-                        maxSpawnTimeoutMs: 7500,
-                        minFireTimeoutMs: 1200,
-                        maxFireTimeoutMs: 2000,
+                        minSpawnTimeoutMs: 7000,
+                        maxSpawnTimeoutMs: 7000,
+                        minFireTimeoutMs: 3000,
+                        maxFireTimeoutMs: 3000,
                     });
                     this.addChild(this._orbWave);
-
+                },
+            },
+            {
+                delayMs: 5000,
+                fn: () => {
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
                         bulletImg: args.alienBulletImg,
                         turretImg: args.turretImg,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 20000,
-                        maxSpawnTimeoutMs: 20000,
+                        minSpawnTimeoutMs: 15000,
+                        maxSpawnTimeoutMs: 15000,
                         fireIntervalMs: 300,
                     });
                     this.addChild(this._turretWave);
                 },
             },
             {
-                delayMs: 24000,
+                delayMs: 5000,
                 fn: () => {
                     this._alienWave = new AlienWave({
                         dstRect: args.dstRect,
@@ -403,19 +411,19 @@ export class Level1 extends GameObject {
                         alienBulletImg: args.alienBulletImg,
                         alienImg: args.alienImg,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 3000,
-                        maxSpawnTimeoutMs: 4500,
-                        minFireTimeoutMs: 1500,
-                        maxFireTimeoutMs: 3200,
-                        burstCount: 5,
-                        burstIntervalMs: 250,
+                        minSpawnTimeoutMs: 10000,
+                        maxSpawnTimeoutMs: 10000,
+                        minFireTimeoutMs: 2000,
+                        maxFireTimeoutMs: 3000,
+                        burstCount: 8,
+                        burstIntervalMs: 1000,
                         onAlienSpawned: this._onAlienSpawned,
                     });
                     this.addChild(this._alienWave);
                 },
             },
             {
-                delayMs: 28000,
+                delayMs: 20000,
                 fn: () => {
                     this._alienWave?.windDown();
                     this._asteroidWave?.windDown();
