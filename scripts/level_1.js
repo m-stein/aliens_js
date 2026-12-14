@@ -15,6 +15,7 @@ import {
     SCORE_BONUS_INCR_PER_ORB,
     SCORE_BONUS_INCR_PER_TURRET,
     SCORE_PER_ALIEN,
+    SCORE_PER_BOSS_0,
     SCORE_PER_ORB,
     SCORE_PER_TURRET,
 } from './parameters.js';
@@ -42,12 +43,14 @@ export class Level1 extends GameObject {
      *   orbBulletImg: import('jet/image_file.js').ImageFile
      *   turretImg: import('jet/image_file.js').ImageFile
      *   bossImg: import('jet/image_file.js').ImageFile
+     *   bossExplosionImg: import('jet/image_file.js').ImageFile
      *   orbImg: import('jet/image_file.js').ImageFile
      *   planet0Img: import('jet/image_file.js').ImageFile
      *   font: import('jet/sprite_font.js').SpriteFont
      *   playerImg: import('jet/image_file.js').ImageFile
      *   pressedKeys: Set<string>
      *   getPlayerCenter: () => Vector2 | null,
+     *   onScoreBonus: (points: number) => void,
      *   asteroidParams: {
      *      image: import('jet/image_file.js').ImageFile,
      *      collider: import('jet/rectangle.js').Rectangle,
@@ -82,7 +85,6 @@ export class Level1 extends GameObject {
         // Delays are relative to the preceding entry. Each wave type has at most
         // one wave at a time, kept until wind-down finishes.
         this._sequence = new Sequence([
-            /*
             // Wave 1: Moderate Aliens only
             {
                 delayMs: 2000,
@@ -245,7 +247,7 @@ export class Level1 extends GameObject {
                     this._turretWave = null;
                 },
             },
-*/
+
             // Wave 3: Orbs and then Aliens
             {
                 delayMs: 0,
@@ -536,10 +538,16 @@ export class Level1 extends GameObject {
                         this.removeChild(this._textBox);
                         this._textBox = null;
                     }
+                },
+            },
 
+            {
+                delayMs: 0,
+                fn: () => {
                     this._boss0 = new Boss0({
                         envRect: args.dstRect,
                         bossImg: args.bossImg,
+                        bossExplosionImg: args.bossExplosionImg,
                         bulletImg: args.alienBulletImg,
                         orbBulletImg: args.orbBulletImg,
                         grenadeExplosionImg: args.grenadeExplosionImg,
@@ -555,8 +563,14 @@ export class Level1 extends GameObject {
             },
 
             {
-                when: () => this._boss0 === null,
+                when: () => this._boss0?.defeated() === true,
                 fn: () => {
+                    assertNotNull(this._boss0);
+                    args.onScoreBonus(SCORE_PER_BOSS_0);
+                    this._boss0.stopSounds();
+                    this.removeChild(this._boss0);
+                    this._boss0 = null;
+
                     const planetSprite = new Sprite(args.planet0Img);
                     this._planet = new StaticBgObject(
                         planetSprite,
@@ -570,7 +584,7 @@ export class Level1 extends GameObject {
                     this._children.unshift(this._planet);
 
                     this._textBox = new TextBox(
-                        'HQ: The enemy forces seem to have lost contact to their mother ship and are falling back...',
+                        'HQ: Is this you major...',
                         2,
                         5000,
                         args.font,
@@ -590,7 +604,30 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                delayMs: 2500,
+                delayMs: 5000,
+                fn: () => {
+                    this._textBox = new TextBox(
+                        'HQ: It is incredible! The enemy forces seem to have lost contact to their mother ship and are falling back...',
+                        2,
+                        6000,
+                        args.font,
+                        args.textBoxTickSfx,
+                        args.textBoxOpenSfx
+                    );
+                    this.addChild(this._textBox);
+                },
+            },
+            {
+                when: () => this._textBox?.finished() === true,
+                fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+                },
+            },
+            {
+                delayMs: 5000,
                 fn: () => {
                     this._textBox = new TextBox(
                         // eslint-disable-next-line quotes
@@ -699,13 +736,11 @@ export class Level1 extends GameObject {
             return;
         }
         const boss0 = this._boss0;
-        if (boss0 && bullet.collider().intersectsWith(boss0.hitbox())) {
+        if (
+            boss0?.vulnerable() &&
+            bullet.collider().intersectsWith(boss0.hitbox())
+        ) {
             boss0.hit();
-            if (boss0.defeated()) {
-                boss0.stopSounds();
-                this.removeChild(boss0);
-                this._boss0 = null;
-            }
             onHit();
             return;
         }
@@ -779,7 +814,7 @@ export class Level1 extends GameObject {
         const boss0 = this._boss0;
         if (
             player?.vulnerable() &&
-            boss0 &&
+            boss0?.vulnerable() &&
             boss0.collider().intersectsWith(player.collider())
         ) {
             onPlayerCollision();
@@ -910,6 +945,10 @@ export class Level1 extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
+        if (this._boss0?.defeated()) {
+            // The sequence was checked before the boss advanced its fade.
+            this._sequence.update(0);
+        }
     }
 
     /**

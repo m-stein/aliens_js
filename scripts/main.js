@@ -250,6 +250,7 @@ class Main extends GameObject {
             { id: 'alien_bullet', path: '/images/alien_bullet.png' },
             { id: 'orb', path: '/images/orb.png' },
             { id: 'boss_0', path: '/images/boss_0.png' },
+            { id: 'boss_explosion', path: '/images/boss_explosion.png' },
             { id: 'orb_bullet', path: '/images/orb_bullet.png' },
             { id: 'planet_0', path: '/images/planet_0.png' },
             { id: 'explosion', path: '/images/explosion.png' },
@@ -320,13 +321,12 @@ class Main extends GameObject {
     }
 
     _enterGameOver() {
+        assertNotNull(this._score);
         this._gameOver = new GameOver(
-            new Rectangle(
-                new Vector2(0, 0),
-                this._canvas.width,
-                this._canvas.height
-            ),
-            this._bigFont
+            this._canvasRect,
+            this._bigFont,
+            this._smallFont,
+            this._score
         );
         this.addChild(this._gameOver);
         this._state = Main.State.GameOver;
@@ -396,12 +396,19 @@ class Main extends GameObject {
             turretImg: this._assetMgr.imageAsset('turret'),
             orbImg: this._assetMgr.imageAsset('orb'),
             bossImg: this._assetMgr.imageAsset('boss_0'),
+            bossExplosionImg: this._assetMgr.imageAsset('boss_explosion'),
             planet0Img: this._assetMgr.imageAsset('planet_0'),
             font: this._smallFont,
             asteroidParams: asteroidParams,
             playerImg: this._assetMgr.imageAsset('player'),
             pressedKeys: this._pressedKeys,
             getPlayerCenter: () => this._player?.collider().center ?? null,
+            onScoreBonus: (points) => {
+                assertNotNull(this._score);
+                assertNotNull(this._statusBar);
+                this._score += points + this._bonus;
+                this._statusBar.updateScoreBonusStr(this._score, this._bonus);
+            },
         });
         this.addChild(this._level);
         this.addChild(this._player);
@@ -582,7 +589,10 @@ class Main extends GameObject {
                 break;
             case Main.State.GameOver:
                 assertNotNull(this._level);
+                assertNotNull(this._gameOver);
+                assertNotNull(this._score);
                 this._handleInteractionsOfPlayerBullets();
+                this._gameOver.updateScore(this._score);
                 this._level.handleAsteroidInteractions();
                 this._level.handleAlienBulletInteractions();
                 this._level.handleAlienShipInteractions();

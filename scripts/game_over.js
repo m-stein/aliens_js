@@ -1,29 +1,24 @@
 import { GameObject } from 'jet/game_object.js';
 import { Timeout } from 'jet/timeout.js';
 import { Vector2 } from 'jet/vector_2.js';
+import { EndScreenText } from './end_screen_text.js';
 
 export class GameOver extends GameObject {
     /**
      * @param {import('jet/rectangle.js').Rectangle} rect
      * @param {import('jet/sprite_font.js').SpriteFont} titleFont
+     * @param {import('jet/sprite_font.js').SpriteFont} scoreFont
+     * @param {number} score
      */
-    constructor(rect, titleFont) {
+    constructor(rect, titleFont, scoreFont, score) {
         super(new Vector2(0, 0), 'GameOver');
 
-        this._rect = rect;
-        this._titleFont = titleFont;
-        this._title = 'GAME OVER!';
-        this._titlePos = new Vector2(
-            this._rect.left +
-                Math.floor(
-                    (this._rect.width -
-                        this._title.length * this._titleFont.charWidth()) /
-                        2
-                ),
-            this._rect.position.y +
-                Math.floor(
-                    (this._rect.height - this._titleFont.lineHeight()) / 2
-                )
+        this._text = new EndScreenText(
+            rect,
+            titleFont,
+            'GAME OVER!',
+            scoreFont,
+            score
         );
         this._acceptsInput = false;
         this._timeout = new Timeout(2000, () => {
@@ -39,6 +34,11 @@ export class GameOver extends GameObject {
         return this._acceptsInput;
     }
 
+    /** @param {number} score */
+    updateScore(score) {
+        this._text.updateScore(score);
+    }
+
     /**
      * @param {number} deltaMs
      */
@@ -51,6 +51,6 @@ export class GameOver extends GameObject {
      */
     draw(drawingContext) {
         this.drawChildren(drawingContext);
-        this._titleFont.drawString(drawingContext, this._titlePos, this._title);
+        this._text.draw(drawingContext);
     }
 }

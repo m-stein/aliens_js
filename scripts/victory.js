@@ -1,5 +1,5 @@
 import { MainMenu } from './main_menu.js';
-import { Vector2 } from 'jet/vector_2.js';
+import { EndScreenText } from './end_screen_text.js';
 
 export class Victory extends MainMenu {
     /**
@@ -10,32 +10,18 @@ export class Victory extends MainMenu {
      */
     constructor(rect, titleFont, scoreFont, score) {
         super(rect, titleFont);
-        this._title = 'Congratulations!';
-        this._titlePos.x =
-            rect.left +
-            Math.floor(
-                (rect.width - this._title.length * titleFont.charWidth()) / 2
-            );
-        this._scoreFont = scoreFont;
-        this._scoreText = `Score: ${score}`;
-        this._scorePosition = new Vector2(
-            rect.left +
-                Math.floor(
-                    (rect.width -
-                        this._scoreText.length * scoreFont.charWidth()) /
-                        2
-                ),
-            this._titlePos.y + titleFont.lineHeight() + 16
+        this._text = new EndScreenText(
+            rect,
+            titleFont,
+            'Congratulations!',
+            scoreFont,
+            score
         );
     }
 
     /** @param {import('jet/drawing_context.js').DrawingContext} drawingContext */
     draw(drawingContext) {
-        super.draw(drawingContext);
-        this._scoreFont.drawString(
-            drawingContext,
-            this._scorePosition,
-            this._scoreText
-        );
+        this.drawChildren(drawingContext);
+        this._text.draw(drawingContext);
     }
 }

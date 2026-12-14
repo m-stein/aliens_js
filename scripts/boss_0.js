@@ -41,12 +41,34 @@ const BOSS_0_HOMING_MIN_SPEED = ORB_BULLET_SPEED;
 const BOSS_0_HOMING_MAX_SPEED = ORB_BULLET_SPEED * 2;
 const BOSS_0_HOMING_MIN_TURN_SPEED = ORB_BULLET_TURN_SPEED * 0.4;
 const BOSS_0_HOMING_MAX_TURN_SPEED = ORB_BULLET_TURN_SPEED * 1.2;
+const BOSS_0_FADE_DURATION_MS = 10000;
+const BOSS_0_EXPLOSION_INTERVAL_MS = 500;
+const BOSS_0_EXPLOSION_RADIUS = 42;
+const BOSS_0_EXPLOSION_FRAME_SIZE = 96;
+const BOSS_0_EXPLOSION_FRAME_COUNT = 12;
+const BOSS_0_EXPLOSION_FRAME_MS = 50;
+
+class BossSprite extends Sprite {
+    alpha = 1;
+
+    /**
+     * @param {import('jet/drawing_context.js').DrawingContext} drawingContext
+     */
+    draw(drawingContext) {
+        const ctx = drawingContext.canvasContext;
+        ctx.save();
+        ctx.globalAlpha *= this.alpha;
+        super.draw(drawingContext);
+        ctx.restore();
+    }
+}
 
 export class Boss0 extends GameObject {
     /**
      * @param {{
      *   envRect: Rectangle,
      *   bossImg: import('jet/image_file.js').ImageFile,
+     *   bossExplosionImg: import('jet/image_file.js').ImageFile,
      *   bulletImg: import('jet/image_file.js').ImageFile,
      *   orbBulletImg: import('jet/image_file.js').ImageFile,
      *   grenadeExplosionImg: import('jet/image_file.js').ImageFile,
@@ -62,6 +84,7 @@ export class Boss0 extends GameObject {
     constructor(args) {
         super(new Vector2(0, 0), 'Boss0');
         this._envRect = args.envRect;
+        this._bossExplosionImg = args.bossExplosionImg;
         this._bulletImg = args.bulletImg;
         this._orbBulletImg = args.orbBulletImg;
         this._grenadeExplosionImg = args.grenadeExplosionImg;
@@ -83,7 +106,13 @@ export class Boss0 extends GameObject {
         this._grenades = [];
         this._fireRemainingMs = BOSS_0_FIRE_INTERVAL_MS;
         this._hitRemainingMs = 0;
-        this._lifePercentage = args.initialLifePercentage ?? 100;
+        this._lifePercentage = args.initialLifePercentage ?? 10;
+        this._deathElapsedMs = 0;
+        this._nextDeathExplosionMs = 0;
+        /** @type {Map<Sprite, number>} */
+        this._deathExplosions = new Map();
+        /** @type {Set<HTMLAudioElement>} */
+        this._deathExplosionSounds = new Set();
         this._phase2 = false;
         this._phase3 = false;
         this._grenadeFireRemainingMs = 0;
@@ -101,7 +130,12 @@ export class Boss0 extends GameObject {
             args.envRect.width - BOSS_0_TARGET_OFFSET_X,
             args.envRect.height / 2 - BOSS_0_TARGET_OFFSET_Y
         );
-        this._bossSprite = new Sprite(args.bossImg, new Vector2(128, 96), 2, 1);
+        this._bossSprite = new BossSprite(
+            args.bossImg,
+            new Vector2(128, 96),
+            2,
+            1
+        );
         this._lifeBar = new LifeBar(args.envRect, () => this._lifePercentage);
         this.addChild(this._lifeBar);
         this.addChild(this._bossSprite);
@@ -291,14 +325,22 @@ export class Boss0 extends GameObject {
             // Removing the last bullet can interrupt a pending play request.
             this._homingSound.play().catch(() => {});
         } else {
-            this.stopSounds();
+            this._stopHomingSound();
         }
     }
 
-    stopSounds() {
+    _stopHomingSound() {
         this._homingSound.pause();
         this._homingSound.currentTime = 0;
         this._homingSoundPlaying = false;
+    }
+
+    stopSounds() {
+        this._stopHomingSound();
+        for (const sound of this._deathExplosionSounds) {
+            sound.pause();
+        }
+        this._deathExplosionSounds.clear();
     }
 
     /**
@@ -331,7 +373,7 @@ export class Boss0 extends GameObject {
                 this._grenades.splice(idx, 1);
             }
         }
-        if (!this._phase3) {
+        if (!this._phase3 || !this.vulnerable()) {
             return;
         }
         this._grenadeFireRemainingMs -= elapsedMs;
@@ -420,10 +462,18 @@ export class Boss0 extends GameObject {
     }
 
     hit() {
+        if (!this.vulnerable()) {
+            return;
+        }
         this._lifePercentage = Math.max(
             0,
             this._lifePercentage - BOSS_0_DAMAGE_PER_HIT
         );
+        if (!this.vulnerable()) {
+            this._bossSprite.goToFrame(0);
+            this._updateDeathAnimation(0);
+            return;
+        }
         this._updatePhases();
         this._hitRemainingMs = HIT_FLASH_DURATION_MS;
         this._bossSprite.goToFrame(1);
@@ -433,8 +483,79 @@ export class Boss0 extends GameObject {
         sound.play();
     }
 
+    vulnerable() {
+        return this._lifePercentage > 0;
+    }
+
     defeated() {
-        return this._lifePercentage === 0;
+        return this._bossSprite.alpha === 0;
+    }
+
+    _playDeathExplosionSound() {
+        const source = this._explosionSound.htmlElement;
+        // The clip can still be playing when the next explosion starts.
+        const sound = /** @type {HTMLAudioElement} */ (source.cloneNode(true));
+        sound.volume = source.volume;
+        sound.muted = source.muted;
+        this._deathExplosionSounds.add(sound);
+        const forgetSound = () => {
+            this._deathExplosionSounds.delete(sound);
+        };
+        sound.addEventListener('ended', forgetSound, { once: true });
+        sound.play().catch(forgetSound);
+    }
+
+    /**
+     * @param {number} elapsedMs
+     */
+    _updateDeathAnimation(elapsedMs) {
+        this._deathElapsedMs = Math.min(
+            this._deathElapsedMs + elapsedMs,
+            BOSS_0_FADE_DURATION_MS
+        );
+        this._bossSprite.alpha =
+            1 - this._deathElapsedMs / BOSS_0_FADE_DURATION_MS;
+        if (this.defeated()) {
+            return;
+        }
+
+        while (this._nextDeathExplosionMs <= this._deathElapsedMs) {
+            const startedAtMs = this._nextDeathExplosionMs;
+            this._nextDeathExplosionMs += BOSS_0_EXPLOSION_INTERVAL_MS;
+            if (
+                this._deathElapsedMs - startedAtMs >=
+                BOSS_0_EXPLOSION_FRAME_COUNT * BOSS_0_EXPLOSION_FRAME_MS
+            ) {
+                continue;
+            }
+            const angle = Math.random() * 2 * Math.PI;
+            const radius = Math.sqrt(Math.random()) * BOSS_0_EXPLOSION_RADIUS;
+            const frameSize = BOSS_0_EXPLOSION_FRAME_SIZE;
+            const sprite = new Sprite(
+                this._bossExplosionImg,
+                new Vector2(frameSize, frameSize),
+                BOSS_0_EXPLOSION_FRAME_COUNT,
+                1
+            );
+            sprite.position = new Vector2(
+                BOSS_0_CENTER_X + Math.cos(angle) * radius - frameSize / 2,
+                BOSS_0_CENTER_Y + Math.sin(angle) * radius - frameSize / 2
+            );
+            this.addChild(sprite);
+            this._deathExplosions.set(sprite, startedAtMs);
+            this._playDeathExplosionSound();
+        }
+        for (const [sprite, startedAtMs] of this._deathExplosions) {
+            const frame = Math.floor(
+                (this._deathElapsedMs - startedAtMs) / BOSS_0_EXPLOSION_FRAME_MS
+            );
+            if (frame >= BOSS_0_EXPLOSION_FRAME_COUNT) {
+                this.removeChild(sprite);
+                this._deathExplosions.delete(sprite);
+            } else {
+                sprite.goToFrame(frame);
+            }
+        }
     }
 
     /**
@@ -477,9 +598,13 @@ export class Boss0 extends GameObject {
      */
     update(elapsedMs) {
         this.updateChildren(elapsedMs);
-        this._updateHitAnimation(elapsedMs);
         this.forEachBullet((bullet) => bullet.update(elapsedMs));
-        this._updatePosition(elapsedMs);
+        if (this.vulnerable()) {
+            this._updateHitAnimation(elapsedMs);
+            this._updatePosition(elapsedMs);
+        } else {
+            this._updateDeathAnimation(elapsedMs);
+        }
         this._updateGrenades(elapsedMs);
         this.forEachBullet((bullet) => {
             if (bullet.outOfSight()) {
@@ -493,7 +618,7 @@ export class Boss0 extends GameObject {
      */
     draw(drawingContext) {
         this.drawChildren(drawingContext);
-        if (DRAW_COLLIDERS) {
+        if (DRAW_COLLIDERS && this.vulnerable()) {
             drawingContext.drawRect(this.collider(), DRAW_COLLIDERS_COLOR);
             drawingContext.drawRect(this.hitbox(), DRAW_COLLIDERS_COLOR);
         }
