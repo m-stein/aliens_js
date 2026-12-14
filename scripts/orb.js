@@ -18,6 +18,7 @@ import { OrbBullet } from './orb_bullet.js';
 const ORB_HOVER_AMPLITUDE = 4;
 const ORB_HOVER_PERIOD_MS = 2000;
 const ORB_HITS_TO_DESTROY = 5;
+const ORB_TARGET_BOTTOM_MARGIN = 100;
 
 export class Orb extends GameObject {
     static State = createEnum({
@@ -107,7 +108,7 @@ export class Orb extends GameObject {
                     (this._envRect.width - this._orbSprite.frameWidth()),
             this._envRect.top +
                 Math.random() *
-                    (this._envRect.height - this._orbSprite.frameHeight())
+                    (this._envRect.height - ORB_TARGET_BOTTOM_MARGIN)
         );
     }
 
