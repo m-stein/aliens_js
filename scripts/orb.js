@@ -15,9 +15,9 @@ import {
 } from './parameters.js';
 import { OrbBullet } from './orb_bullet.js';
 
-const ORB_HOVER_AMPLITUDE = 4;
+const ORB_HOVER_AMPLITUDE = 6;
 const ORB_HOVER_PERIOD_MS = 2000;
-const ORB_HITS_TO_DESTROY = 5;
+const ORB_HITS_TO_DESTROY = 4;
 const ORB_TARGET_BOTTOM_MARGIN = 100;
 
 export class Orb extends GameObject {
