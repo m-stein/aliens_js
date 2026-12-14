@@ -41,6 +41,7 @@ export class Level1 extends GameObject {
      *   grenadeExplosionImg: import('jet/image_file.js').ImageFile,
      *   alienBulletImg: import('jet/image_file.js').ImageFile
      *   orbBulletImg: import('jet/image_file.js').ImageFile
+     *   turretBulletImg: import('jet/image_file.js').ImageFile
      *   turretImg: import('jet/image_file.js').ImageFile
      *   bossImg: import('jet/image_file.js').ImageFile
      *   bossExplosionImg: import('jet/image_file.js').ImageFile
@@ -85,7 +86,6 @@ export class Level1 extends GameObject {
         // Delays are relative to the preceding entry. Each wave type has at most
         // one wave at a time, kept until wind-down finishes.
         this._sequence = new Sequence([
-            /*
             // Wave 1: Moderate Aliens only
             {
                 delayMs: 2000,
@@ -190,7 +190,7 @@ export class Level1 extends GameObject {
 
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
-                        bulletImg: args.alienBulletImg,
+                        bulletImg: args.turretBulletImg,
                         turretImg: args.turretImg,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,
@@ -331,7 +331,7 @@ export class Level1 extends GameObject {
                     this._orbWave = null;
                 },
             },
-*/
+
             // Wave 4: Asteroids first, then Orbs, Turrets and Aliens
             {
                 delayMs: 0,
@@ -379,8 +379,8 @@ export class Level1 extends GameObject {
                         explosionImg: args.explosionImg,
                         minSpawnTimeoutMs: 7000,
                         maxSpawnTimeoutMs: 7000,
-                        minFireTimeoutMs: 3000,
-                        maxFireTimeoutMs: 3000,
+                        minFireTimeoutMs: 2500,
+                        maxFireTimeoutMs: 2500,
                     });
                     this.addChild(this._orbWave);
                 },
@@ -390,13 +390,13 @@ export class Level1 extends GameObject {
                 fn: () => {
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
-                        bulletImg: args.alienBulletImg,
+                        bulletImg: args.turretBulletImg,
                         turretImg: args.turretImg,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 15000,
-                        maxSpawnTimeoutMs: 15000,
-                        fireIntervalMs: 300,
+                        minSpawnTimeoutMs: 29000,
+                        maxSpawnTimeoutMs: 20000,
+                        fireIntervalMs: 400,
                     });
                     this.addChild(this._turretWave);
                 },
@@ -411,12 +411,12 @@ export class Level1 extends GameObject {
                         alienBulletImg: args.alienBulletImg,
                         alienImg: args.alienImg,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 10000,
-                        maxSpawnTimeoutMs: 10000,
+                        minSpawnTimeoutMs: 7000,
+                        maxSpawnTimeoutMs: 7000,
                         minFireTimeoutMs: 2000,
                         maxFireTimeoutMs: 3000,
-                        burstCount: 8,
-                        burstIntervalMs: 1000,
+                        burstCount: 5,
+                        burstIntervalMs: 200,
                         onAlienSpawned: this._onAlienSpawned,
                     });
                     this.addChild(this._alienWave);
@@ -474,7 +474,7 @@ export class Level1 extends GameObject {
 
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
-                        bulletImg: args.alienBulletImg,
+                        bulletImg: args.turretBulletImg,
                         turretImg: args.turretImg,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,

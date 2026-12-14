@@ -197,7 +197,8 @@ export class Turret extends GameObject {
                 this._envRect.height,
                 this._bulletImg,
                 angleToUnitVector(this._fireRotationAngle),
-                50 / 1000
+                50 / 1000,
+                { frameCount: 1 }
             )
         );
         this._timeout.set(this._fireIntervalMs);

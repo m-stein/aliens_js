@@ -245,6 +245,7 @@ class Main extends GameObject {
         this._assetMgr.addImageAssets([
             { id: 'player', path: '/images/player.png' },
             { id: 'turret', path: '/images/turret.png' },
+            { id: 'turret_bullet', path: '/images/turret_bullet.png' },
             { id: 'bullet', path: '/images/bullet.png' },
             { id: 'alien', path: '/images/alien.png' },
             { id: 'alien_bullet', path: '/images/alien_bullet.png' },
@@ -393,6 +394,7 @@ class Main extends GameObject {
             grenadeExplosionImg: this._assetMgr.imageAsset('grenade_explosion'),
             alienBulletImg: this._assetMgr.imageAsset('alien_bullet'),
             orbBulletImg: this._assetMgr.imageAsset('orb_bullet'),
+            turretBulletImg: this._assetMgr.imageAsset('turret_bullet'),
             turretImg: this._assetMgr.imageAsset('turret'),
             orbImg: this._assetMgr.imageAsset('orb'),
             bossImg: this._assetMgr.imageAsset('boss_0'),
