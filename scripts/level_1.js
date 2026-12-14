@@ -85,6 +85,7 @@ export class Level1 extends GameObject {
         // Delays are relative to the preceding entry. Each wave type has at most
         // one wave at a time, kept until wind-down finishes.
         this._sequence = new Sequence([
+            /*
             // Wave 1: Moderate Aliens only
             {
                 delayMs: 2000,
@@ -253,7 +254,7 @@ export class Level1 extends GameObject {
                 delayMs: 0,
                 fn: () => {
                     this._textBox = new TextBox(
-                        'OBS: Good job! But no time to lean back: Another wave is approaching... And this time they seem to be heavily shielded.',
+                        'OBC: Good job! But no time to lean back: Another wave is approaching... And this time they seem to be heavily shielded.',
                         2,
                         5000,
                         args.font,
@@ -316,7 +317,6 @@ export class Level1 extends GameObject {
                     this._orbWave?.windDown();
                 },
             },
-
             {
                 when: () =>
                     this._alienWave?.windDownFinished() === true &&
@@ -331,13 +331,13 @@ export class Level1 extends GameObject {
                     this._orbWave = null;
                 },
             },
-
-            // Wave 4: Asteroids again
+*/
+            // Wave 4: Asteroids, Orbs and Turrets, then also Aliens
             {
                 delayMs: 0,
                 fn: () => {
                     this._textBox = new TextBox(
-                        'Heavily guarded Asteroid belt ahead!',
+                        'OBC: Heavily guarded Asteroid belt ahead!',
                         2,
                         5000,
                         args.font,
@@ -379,6 +379,18 @@ export class Level1 extends GameObject {
                         maxFireTimeoutMs: 2000,
                     });
                     this.addChild(this._orbWave);
+
+                    this._turretWave = new TurretWave({
+                        dstRect: args.dstRect,
+                        bulletImg: args.alienBulletImg,
+                        turretImg: args.turretImg,
+                        explosionSound: args.alienExplosionSfx,
+                        explosionImg: args.explosionImg,
+                        minSpawnTimeoutMs: 20000,
+                        maxSpawnTimeoutMs: 20000,
+                        fireIntervalMs: 300,
+                    });
+                    this.addChild(this._turretWave);
                 },
             },
             {
@@ -408,6 +420,7 @@ export class Level1 extends GameObject {
                     this._alienWave?.windDown();
                     this._asteroidWave?.windDown();
                     this._orbWave?.windDown();
+                    this._turretWave?.windDown();
                 },
             },
 
@@ -415,11 +428,13 @@ export class Level1 extends GameObject {
                 when: () =>
                     this._alienWave?.windDownFinished() === true &&
                     this._asteroidWave?.windDownFinished() === true &&
-                    this._orbWave?.windDownFinished() === true,
+                    this._orbWave?.windDownFinished() === true &&
+                    this._turretWave?.windDownFinished() === true,
                 fn: () => {
                     assertNotNull(this._alienWave);
                     assertNotNull(this._asteroidWave);
                     assertNotNull(this._orbWave);
+                    assertNotNull(this._turretWave);
 
                     this.removeChild(this._alienWave);
                     this._alienWave = null;
@@ -427,6 +442,8 @@ export class Level1 extends GameObject {
                     this._asteroidWave = null;
                     this.removeChild(this._orbWave);
                     this._orbWave = null;
+                    this.removeChild(this._turretWave);
+                    this._turretWave = null;
 
                     this._textBox = new TextBox(
                         'Approaching the enemies main attack wave!',
