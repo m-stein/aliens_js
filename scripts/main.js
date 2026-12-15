@@ -421,6 +421,7 @@ class Main extends GameObject {
         );
         this.addChild(this._statusBar);
         this._state = Main.State.Level;
+        this._server.logGameStart();
     }
 
     _goFromPressAnyButtonToMainMenu() {
@@ -470,6 +471,7 @@ class Main extends GameObject {
                     once: true,
                 }
             );
+        this._server.logGameEnd();
     }
 
     _goFromLevelToMainMenu() {
@@ -478,6 +480,7 @@ class Main extends GameObject {
         this.removeChild(this._player);
         this._player = null;
         this._enterMainMenu();
+        this._server.logGameEnd();
     }
 
     _goFromLevelToVictory() {
@@ -497,6 +500,7 @@ class Main extends GameObject {
         );
         this.addChild(this._victory);
         this._state = Main.State.Victory;
+        this._server.logGameEnd();
     }
 
     _goFromVictoryToMainMenu() {
