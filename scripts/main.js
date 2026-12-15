@@ -405,12 +405,7 @@ class Main extends GameObject {
             playerImg: this._assetMgr.imageAsset('player'),
             pressedKeys: this._pressedKeys,
             getPlayerCenter: () => this._player?.collider().center ?? null,
-            onScoreBonus: (points) => {
-                assertNotNull(this._score);
-                assertNotNull(this._statusBar);
-                this._score += points + this._bonus;
-                this._statusBar.updateScoreBonusStr(this._score, this._bonus);
-            },
+            onScoreBonus: (points) => this._awardPoints(points),
         });
         this.addChild(this._level);
         this.addChild(this._player);
@@ -527,6 +522,19 @@ class Main extends GameObject {
         this._switchToMusic(this._assetMgr.audioAsset('battle'));
     }
 
+    /**
+     * @param {number} baseScore
+     * @param {number} [bonusIncrease]
+     */
+    _awardPoints(baseScore, bonusIncrease = 0) {
+        assertNotNull(this._statusBar);
+        assertNotNull(this._score);
+        this._score += baseScore + this._bonus;
+        this._bonus += bonusIncrease;
+        this._statusBar.updateScoreBonusStr(this._score, this._bonus);
+        this._server.logPlayerScoreChanged(this._score);
+    }
+
     _handleInteractionsOfPlayerBullets() {
         assertNotNull(this._statusBar);
         assertNotNull(this._score);
@@ -550,16 +558,8 @@ class Main extends GameObject {
                         this._playerBullets.splice(idx, 1);
                         this.removeChild(bullet);
                     },
-                    (baseScore, bonusIncrease) => {
-                        assertNotNull(this._statusBar);
-                        assertNotNull(this._score);
-                        this._score += baseScore + this._bonus;
-                        this._bonus += bonusIncrease;
-                        this._statusBar.updateScoreBonusStr(
-                            this._score,
-                            this._bonus
-                        );
-                    }
+                    (baseScore, bonusIncrease) =>
+                        this._awardPoints(baseScore, bonusIncrease)
                 );
             }
         }
