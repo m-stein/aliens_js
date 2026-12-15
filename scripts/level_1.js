@@ -92,8 +92,8 @@ export class Level1 extends GameObject {
                 fn: () => {
                     this._textBox = new TextBox(
                         'OBC: I am picking up an incoming interceptor squadron of the alien forces!',
-                        2,
-                        5000,
+                        3,
+                        7000,
                         args.font,
                         args.textBoxTickSfx,
                         args.textBoxOpenSfx
@@ -254,9 +254,9 @@ export class Level1 extends GameObject {
                 delayMs: 0,
                 fn: () => {
                     this._textBox = new TextBox(
-                        'OBC: Good job! But no time to lean back: Another wave is approaching... And this time they seem to be heavily shielded.',
-                        2,
-                        5000,
+                        'OBC: Good job! But no time to lean back: Another wave is approaching... And they have strong shields.',
+                        3,
+                        7000,
                         args.font,
                         args.textBoxTickSfx,
                         args.textBoxOpenSfx
@@ -281,10 +281,10 @@ export class Level1 extends GameObject {
                         getTargetPosition: args.getPlayerCenter,
                         explosionSound: args.alienExplosionSfx,
                         explosionImg: args.explosionImg,
-                        minSpawnTimeoutMs: 5000,
-                        maxSpawnTimeoutMs: 7000,
-                        minFireTimeoutMs: 2200,
-                        maxFireTimeoutMs: 4200,
+                        minSpawnTimeoutMs: 4500,
+                        maxSpawnTimeoutMs: 6500,
+                        minFireTimeoutMs: 2000,
+                        maxFireTimeoutMs: 4000,
                     });
                     this.addChild(this._orbWave);
                 },
@@ -561,8 +561,8 @@ export class Level1 extends GameObject {
                 fn: () => {
                     this._textBox = new TextBox(
                         'OBC: I am picking up something big and fast beyond these asteroids... But my sensor readings are erratic...',
-                        2,
-                        5000,
+                        3,
+                        7000,
                         args.font,
                         args.textBoxTickSfx,
                         args.textBoxOpenSfx
@@ -661,8 +661,8 @@ export class Level1 extends GameObject {
                 fn: () => {
                     this._textBox = new TextBox(
                         'HQ: It is incredible! The enemy forces seem to have lost contact to their mother ship and are falling back...',
-                        2,
-                        6000,
+                        3,
+                        7000,
                         args.font,
                         args.textBoxTickSfx,
                         args.textBoxOpenSfx
@@ -685,8 +685,8 @@ export class Level1 extends GameObject {
                     this._textBox = new TextBox(
                         // eslint-disable-next-line quotes
                         "HQ: You arrived just in time! We couldn't have held them back much longer. What a grand day for humanity!",
-                        2,
-                        5000,
+                        3,
+                        7000,
                         args.font,
                         args.textBoxTickSfx,
                         args.textBoxOpenSfx
