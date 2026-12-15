@@ -337,7 +337,7 @@ export class Level1 extends GameObject {
                 delayMs: 0,
                 fn: () => {
                     this._textBox = new TextBox(
-                        'OBC: Heavily guarded Asteroid belt ahead!',
+                        'OBC: Heavily guarded asteroid belt ahead!',
                         2,
                         5000,
                         args.font,
@@ -423,15 +423,13 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                delayMs: 20000,
+                delayMs: 22000,
                 fn: () => {
                     this._alienWave?.windDown();
-                    this._asteroidWave?.windDown();
                     this._orbWave?.windDown();
                     this._turretWave?.windDown();
                 },
             },
-
             {
                 when: () =>
                     this._alienWave?.windDownFinished() === true &&
@@ -440,19 +438,25 @@ export class Level1 extends GameObject {
                     this._turretWave?.windDownFinished() === true,
                 fn: () => {
                     assertNotNull(this._alienWave);
-                    assertNotNull(this._asteroidWave);
                     assertNotNull(this._orbWave);
                     assertNotNull(this._turretWave);
 
                     this.removeChild(this._alienWave);
                     this._alienWave = null;
-                    this.removeChild(this._asteroidWave);
-                    this._asteroidWave = null;
                     this.removeChild(this._orbWave);
                     this._orbWave = null;
                     this.removeChild(this._turretWave);
                     this._turretWave = null;
 
+                    this._asteroidWave?.windDown();
+                },
+            },
+
+            /*
+            // Wave 5: The final stand before the endboss
+            {
+                delayMs: 0,
+                fn: () => {
                     this._textBox = new TextBox(
                         'Approaching the enemies main attack wave!',
                         2,
@@ -465,12 +469,17 @@ export class Level1 extends GameObject {
                 },
             },
             {
-                when: () => this._textBox?.finished() === true,
+                when: () =>
+                    this._textBox?.finished() === true &&
+                    this._asteroidWave?.windDownFinished() === true,
                 fn: () => {
-                    if (this._textBox) {
-                        this.removeChild(this._textBox);
-                        this._textBox = null;
-                    }
+                    assertNotNull(this._asteroidWave);
+                    this.removeChild(this._asteroidWave);
+                    this._asteroidWave = null;
+
+                    assertNotNull(this._textBox);
+                    this.removeChild(this._textBox);
+                    this._textBox = null;
 
                     this._turretWave = new TurretWave({
                         dstRect: args.dstRect,
@@ -544,11 +553,36 @@ export class Level1 extends GameObject {
                     this._turretWave = null;
                     this.removeChild(this._orbWave);
                     this._orbWave = null;
-
+                },
+            },
+*/
+            {
+                delayMs: 0,
+                fn: () => {
                     this._textBox = new TextBox(
-                        'The sensor readings are inconclusive...\fAlert: Heavily armed ship incoming!',
+                        'OBC: I am picking up something big and fast beyond these asteroids... But my sensor readings are erratic...',
                         2,
                         5000,
+                        args.font,
+                        args.textBoxTickSfx,
+                        args.textBoxOpenSfx
+                    );
+                    this.addChild(this._textBox);
+                },
+            },
+            {
+                when: () =>
+                    this._textBox?.finished() === true &&
+                    this._asteroidWave?.windDownFinished() === true,
+                fn: () => {
+                    if (this._textBox) {
+                        this.removeChild(this._textBox);
+                        this._textBox = null;
+                    }
+                    this._textBox = new TextBox(
+                        'OBC: Alert! Heavily armed ship incoming!',
+                        2,
+                        3000,
                         args.font,
                         args.textBoxTickSfx,
                         args.textBoxOpenSfx
@@ -563,12 +597,6 @@ export class Level1 extends GameObject {
                         this.removeChild(this._textBox);
                         this._textBox = null;
                     }
-                },
-            },
-
-            {
-                delayMs: 0,
-                fn: () => {
                     this._boss0 = new Boss0({
                         envRect: args.dstRect,
                         bossImg: args.bossImg,
