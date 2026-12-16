@@ -9,8 +9,10 @@ function toTtacScore(points) {
         return 0;
     }
 
-    // Playtest calibration: steepen the curve near the Wave 2 score.
-    const exponent = points / 1175 + Math.max(0, points - 675) / 1250;
+    // Slow the growth across the waves, then steepen it above the Wave 4 reference score.
+    const wavePoints = Math.min(points, 8000);
+    const exponent =
+        wavePoints / (2225 + wavePoints / 7.5) + (points - wavePoints) / 1400;
     // Floating-point rounding can reach the limit even though the curve cannot.
     return Math.min(
         TTAC_SCORE_LIMIT - 1,
