@@ -433,7 +433,6 @@ export class Level1 extends GameObject {
             {
                 when: () =>
                     this._alienWave?.windDownFinished() === true &&
-                    this._asteroidWave?.windDownFinished() === true &&
                     this._orbWave?.windDownFinished() === true &&
                     this._turretWave?.windDownFinished() === true,
                 fn: () => {
@@ -448,6 +447,7 @@ export class Level1 extends GameObject {
                     this.removeChild(this._turretWave);
                     this._turretWave = null;
 
+                    // The asteroid field drains during the warning before the boss.
                     this._asteroidWave?.windDown();
                 },
             },
