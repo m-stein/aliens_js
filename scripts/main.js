@@ -26,6 +26,7 @@ import { Level1 } from './level_1.js';
 import { Victory } from './victory.js';
 
 const MAX_NUM_PLAYER_BULLETS = 3;
+const PLAYER_FIRE_REPEAT_INTERVAL_MS = 250;
 
 class Main extends GameObject {
     static State = createEnum({
@@ -36,28 +37,47 @@ class Main extends GameObject {
         Victory: 4,
     });
 
+    _tryFirePlayerBullet() {
+        if (
+            !this._player?.readyToShoot() ||
+            this._playerBullets.length >= MAX_NUM_PLAYER_BULLETS
+        ) {
+            return;
+        }
+        const bullet = new Bullet(
+            this._player.rifleTip(),
+            this._assetMgr.imageAsset('bullet')
+        );
+        this._playerBullets.push(bullet);
+        this.addChild(bullet);
+        const sound = this._assetMgr.audioAsset('player_laser').htmlElement;
+        sound.pause();
+        sound.currentTime = 0;
+        sound.play();
+    }
+
+    /**
+     * @param {number} elapsedMs
+     */
+    _updateHeldFire(elapsedMs) {
+        if (this._heldFireElapsedMs === null) {
+            return;
+        }
+        this._heldFireElapsedMs += elapsedMs;
+        if (this._heldFireElapsedMs >= PLAYER_FIRE_REPEAT_INTERVAL_MS) {
+            this._heldFireElapsedMs %= PLAYER_FIRE_REPEAT_INTERVAL_MS;
+            this._tryFirePlayerBullet();
+        }
+    }
+
     /**
      * @param {KeyboardEvent} event
      */
     _handleLevelKeyDown(event) {
         switch (event.code) {
             case this._settings.fireKey():
-                if (
-                    this._player?.readyToShoot() &&
-                    this._playerBullets.length < MAX_NUM_PLAYER_BULLETS
-                ) {
-                    let bullet = new Bullet(
-                        this._player.rifleTip(),
-                        this._assetMgr.imageAsset('bullet')
-                    );
-                    this._playerBullets.push(bullet);
-                    this.addChild(bullet);
-                    const sound =
-                        this._assetMgr.audioAsset('player_laser').htmlElement;
-                    sound.pause();
-                    sound.currentTime = 0;
-                    sound.play();
-                }
+                this._heldFireElapsedMs = 0;
+                this._tryFirePlayerBullet();
                 break;
             case this._settings.exitKey():
                 this._goFromLevelToMainMenu();
@@ -122,7 +142,7 @@ class Main extends GameObject {
      * @param {KeyboardEvent} event
      */
     _onKeyDown = (event) => {
-        if (!this._pressedKeys.has(event.code)) {
+        if (!event.repeat && !this._pressedKeys.has(event.code)) {
             switch (this._state) {
                 case Main.State.PressAnyButton:
                     this._handlePressAnyButtonKeyDown(event);
@@ -156,6 +176,14 @@ class Main extends GameObject {
      */
     _onKeyUp = (event) => {
         this._pressedKeys.delete(event.code);
+        if (event.code === this._settings.fireKey()) {
+            this._heldFireElapsedMs = null;
+        }
+    };
+
+    _onWindowBlur = () => {
+        this._pressedKeys.delete(this._settings.fireKey());
+        this._heldFireElapsedMs = null;
     };
 
     /**
@@ -173,6 +201,8 @@ class Main extends GameObject {
             HTMLScriptElement
         );
         this._pressedKeys = new Set();
+        /** @type {number | null} */
+        this._heldFireElapsedMs = null;
         /** @type {Bullet[]} */
         this._playerBullets = [];
         this._music = null;
@@ -195,6 +225,7 @@ class Main extends GameObject {
 
         this._window.addEventListener('keydown', this._onKeyDown);
         this._window.addEventListener('keyup', this._onKeyUp);
+        this._window.addEventListener('blur', this._onWindowBlur);
 
         this._cam = new Camera(null, this._canvas.width, this._canvas.height);
         this._gameEngine = new GameEngine(
@@ -344,6 +375,7 @@ class Main extends GameObject {
     }
 
     _enterLevel() {
+        this._heldFireElapsedMs = null;
         /** @type {Bullet[]} */
         this._playerBullets = [];
         this._player = new Player(
@@ -654,6 +686,8 @@ class Main extends GameObject {
                     this._goFromLevelToGameOver();
                 } else if (this._level.completed()) {
                     this._goFromLevelToVictory();
+                } else {
+                    this._updateHeldFire(elapsedMs);
                 }
                 break;
         }
