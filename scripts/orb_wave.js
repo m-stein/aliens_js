@@ -102,6 +102,10 @@ export class OrbWave extends GameObject {
         }
     }
 
+    bulletSound() {
+        return this._bulletSound;
+    }
+
     stopSounds() {
         this._bulletSound.pause();
         this._bulletSound.currentTime = 0;

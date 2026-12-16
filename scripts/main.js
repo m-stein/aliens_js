@@ -24,9 +24,23 @@ import { MainMenu } from './main_menu.js';
 import { GameOver } from './game_over.js';
 import { Level1 } from './level_1.js';
 import { Victory } from './victory.js';
+import { EndScreenText } from './end_screen_text.js';
 
 const MAX_NUM_PLAYER_BULLETS = 3;
 const PLAYER_FIRE_REPEAT_INTERVAL_MS = 250;
+const AUDIO_ASSETS = [
+    { id: 'battle', path: '/music/battle.ogg' },
+    { id: 'game_over', path: '/music/game_over.ogg' },
+    { id: 'player_laser', path: '/sounds/player_laser.wav' },
+    { id: 'player_explosion', path: '/sounds/player_explosion.wav' },
+    { id: 'alien_laser', path: '/sounds/alien_laser.wav' },
+    { id: 'alien_explosion', path: '/sounds/alien_explosion.wav' },
+    { id: 'grenade_explosion', path: '/sounds/grenade_explosion.wav' },
+    { id: 'grenade_fall', path: '/sounds/grenade_fall.wav' },
+    { id: 'TextBoxTick', path: '/sounds/textbox_tick.ogg' },
+    { id: 'TextBoxOpen', path: '/sounds/textbox_open.ogg' },
+    { id: 'orb_bullet_humming', path: '/sounds/orb_bullet_humming.wav' },
+];
 
 class Main extends GameObject {
     static State = createEnum({
@@ -74,6 +88,14 @@ class Main extends GameObject {
      * @param {KeyboardEvent} event
      */
     _handleLevelKeyDown(event) {
+        if (event.code === this._settings.pauseKey()) {
+            this._togglePause();
+            return;
+        }
+        if (this._pause) {
+            return;
+        }
+
         switch (event.code) {
             case this._settings.fireKey():
                 this._heldFireElapsedMs = 0;
@@ -82,6 +104,39 @@ class Main extends GameObject {
             case this._settings.exitKey():
                 this._goFromLevelToMainMenu();
                 break;
+        }
+    }
+
+    _togglePause() {
+        if (this._pause) {
+            const { sounds } = this._pause;
+            this._pause = null;
+            for (const sound of sounds) {
+                sound.play().catch(() => {});
+            }
+            return;
+        }
+
+        assertNotNull(this._score);
+        assertNotNull(this._level);
+        const sounds = [
+            ...AUDIO_ASSETS.map(
+                ({ id }) => this._assetMgr.audioAsset(id).htmlElement
+            ),
+            ...this._level.clonedSounds(),
+        ].filter((sound) => !sound.paused && !sound.ended);
+        this._pause = {
+            text: new EndScreenText(
+                this._canvasRect,
+                this._bigFont,
+                'PAUSED',
+                this._smallFont,
+                this._score
+            ),
+            sounds,
+        };
+        for (const sound of sounds) {
+            sound.pause();
         }
     }
 
@@ -124,10 +179,8 @@ class Main extends GameObject {
     }
 
     _tryStartMusic() {
-        if (this._music) {
-            if (this._music.paused) {
-                this._music.play();
-            }
+        if (!this._pause && this._music?.paused) {
+            this._music.play().catch(() => {});
         }
     }
 
@@ -182,7 +235,7 @@ class Main extends GameObject {
     };
 
     _onWindowBlur = () => {
-        this._pressedKeys.delete(this._settings.fireKey());
+        this._pressedKeys.clear();
         this._heldFireElapsedMs = null;
     };
 
@@ -206,6 +259,8 @@ class Main extends GameObject {
         /** @type {Bullet[]} */
         this._playerBullets = [];
         this._music = null;
+        /** @type {{ text: EndScreenText, sounds: HTMLAudioElement[] } | null} */
+        this._pause = null;
         this._server = new Server(
             Server.Type.fromString(getHtmlAttr(scriptElem, 'serverType'))
         );
@@ -296,22 +351,7 @@ class Main extends GameObject {
             { id: 'live', path: '/images/live.png' },
             { id: 'font', path: '/images/font.png' },
         ]);
-        this._assetMgr.addAudioAssets([
-            { id: 'battle', path: '/music/battle.ogg' },
-            { id: 'game_over', path: '/music/game_over.ogg' },
-            { id: 'player_laser', path: '/sounds/player_laser.wav' },
-            { id: 'player_explosion', path: '/sounds/player_explosion.wav' },
-            { id: 'alien_laser', path: '/sounds/alien_laser.wav' },
-            { id: 'alien_explosion', path: '/sounds/alien_explosion.wav' },
-            { id: 'grenade_explosion', path: '/sounds/grenade_explosion.wav' },
-            { id: 'grenade_fall', path: '/sounds/grenade_fall.wav' },
-            { id: 'TextBoxTick', path: '/sounds/textbox_tick.ogg' },
-            { id: 'TextBoxOpen', path: '/sounds/textbox_open.ogg' },
-            {
-                id: 'orb_bullet_humming',
-                path: '/sounds/orb_bullet_humming.wav',
-            },
-        ]);
+        this._assetMgr.addAudioAssets(AUDIO_ASSETS);
         this._assetMgr.loadAssets(this._onAssetsLoaded);
     }
 
@@ -619,6 +659,9 @@ class Main extends GameObject {
      * @param {number} elapsedMs
      */
     update(elapsedMs) {
+        if (this._pause) {
+            return;
+        }
         this.updateChildren(elapsedMs);
         switch (this._state) {
             case Main.State.PressAnyButton:
@@ -698,6 +741,7 @@ class Main extends GameObject {
      */
     draw(drawingContext) {
         this.drawChildren(drawingContext);
+        this._pause?.text.draw(drawingContext);
         if (this._state == Main.State.PressAnyButton) {
             this._smallFont.drawString(
                 drawingContext,

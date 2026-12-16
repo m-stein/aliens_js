@@ -726,6 +726,15 @@ export class Level1 extends GameObject {
         return this._completed;
     }
 
+    *clonedSounds() {
+        if (this._orbWave) {
+            yield this._orbWave.bulletSound();
+        }
+        if (this._boss0) {
+            yield* this._boss0.clonedSounds();
+        }
+    }
+
     stopSounds() {
         this._textBox?.stopSounds();
         this._boss0?.stopSounds();

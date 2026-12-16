@@ -335,6 +335,14 @@ export class Boss0 extends GameObject {
         this._homingSoundPlaying = false;
     }
 
+    *clonedSounds() {
+        yield this._homingSound;
+        yield* this._deathExplosionSounds;
+        for (const grenade of this._grenades) {
+            yield grenade.fallSound();
+        }
+    }
+
     stopSounds() {
         this._stopHomingSound();
         for (const sound of this._deathExplosionSounds) {
@@ -502,7 +510,12 @@ export class Boss0 extends GameObject {
             this._deathExplosionSounds.delete(sound);
         };
         sound.addEventListener('ended', forgetSound, { once: true });
-        sound.play().catch(forgetSound);
+        sound.play().catch((error) => {
+            // A pause can interrupt a pending play without ending the clip.
+            if (error.name !== 'AbortError') {
+                forgetSound();
+            }
+        });
     }
 
     /**

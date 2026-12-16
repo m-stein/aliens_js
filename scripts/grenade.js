@@ -51,6 +51,10 @@ export class Grenade extends GameObject {
         this.addChild(this._explosionSprite);
     }
 
+    fallSound() {
+        return this._fallSound;
+    }
+
     /**
      * @param {number} elapsedMs
      */

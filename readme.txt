@@ -1,3 +1,11 @@
+Controls
+========
+
+* W/A/S/D: Move
+* Space: Fire
+* P: Pause or resume the game
+* Escape: Return to the main menu during play
+
 Setup
 =====
 

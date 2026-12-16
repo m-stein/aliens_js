@@ -11,4 +11,9 @@ export class Settings {
     exitKey() {
         return 'Escape';
     }
+
+    /** @returns {string} */
+    pauseKey() {
+        return 'KeyP';
+    }
 }
