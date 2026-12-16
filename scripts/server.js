@@ -33,6 +33,13 @@ export class Server {
         this._type = type;
     }
 
+    /** @param {number} points */
+    ttacScoreFor(points) {
+        return this._type === Server.Type.Ttac
+            ? toTtacScore(points)
+            : undefined;
+    }
+
     logGameEnd() {
         switch (this._type) {
             case Server.Type.LiveServer:

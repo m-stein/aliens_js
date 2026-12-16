@@ -9,8 +9,9 @@ export class GameOver extends GameObject {
      * @param {import('jet/sprite_font.js').SpriteFont} titleFont
      * @param {import('jet/sprite_font.js').SpriteFont} scoreFont
      * @param {number} score
+     * @param {number} [ttacScore]
      */
-    constructor(rect, titleFont, scoreFont, score) {
+    constructor(rect, titleFont, scoreFont, score, ttacScore) {
         super(new Vector2(0, 0), 'GameOver');
 
         this._text = new EndScreenText(
@@ -18,7 +19,8 @@ export class GameOver extends GameObject {
             titleFont,
             'GAME OVER!',
             scoreFont,
-            score
+            score,
+            ttacScore
         );
         this._acceptsInput = false;
         this._timeout = new Timeout(2000, () => {
@@ -34,9 +36,12 @@ export class GameOver extends GameObject {
         return this._acceptsInput;
     }
 
-    /** @param {number} score */
-    updateScore(score) {
-        this._text.updateScore(score);
+    /**
+     * @param {number} score
+     * @param {number} [ttacScore]
+     */
+    updateScore(score, ttacScore) {
+        this._text.updateScore(score, ttacScore);
     }
 
     /**

@@ -131,7 +131,8 @@ class Main extends GameObject {
                 this._bigFont,
                 'PAUSED',
                 this._smallFont,
-                this._score
+                this._score,
+                this._server.ttacScoreFor(this._score)
             ),
             sounds,
         };
@@ -367,7 +368,7 @@ class Main extends GameObject {
                 [new Vector2(64, 0), charRange('a', 'z')],
                 [new Vector2(15, 0), charRange('0', '9')],
                 [new Vector2(25, 0), [':']],
-                [new Vector2(13, 0), ['.']],
+                [new Vector2(12, 0), ['-', '.']],
                 [new Vector2(0, 0), ['!']],
                 // eslint-disable-next-line quotes
                 [new Vector2(6, 0), ["'"]],
@@ -398,7 +399,8 @@ class Main extends GameObject {
             this._canvasRect,
             this._bigFont,
             this._smallFont,
-            this._score
+            this._score,
+            this._server.ttacScoreFor(this._score)
         );
         this.addChild(this._gameOver);
         this._state = Main.State.GameOver;
@@ -568,7 +570,8 @@ class Main extends GameObject {
             this._canvasRect,
             this._bigFont,
             this._smallFont,
-            this._score
+            this._score,
+            this._server.ttacScoreFor(this._score)
         );
         this.addChild(this._victory);
         this._state = Main.State.Victory;
@@ -608,6 +611,10 @@ class Main extends GameObject {
         this._score += baseScore + this._bonus;
         this._bonus += bonusIncrease;
         this._statusBar.updateScoreBonusStr(this._score, this._bonus);
+        this._gameOver?.updateScore(
+            this._score,
+            this._server.ttacScoreFor(this._score)
+        );
         this._server.logPlayerScoreChanged(this._score);
     }
 
@@ -670,10 +677,7 @@ class Main extends GameObject {
                 break;
             case Main.State.GameOver:
                 assertNotNull(this._level);
-                assertNotNull(this._gameOver);
-                assertNotNull(this._score);
                 this._handleInteractionsOfPlayerBullets();
-                this._gameOver.updateScore(this._score);
                 this._level.handleAsteroidInteractions();
                 this._level.handleAlienBulletInteractions();
                 this._level.handleAlienShipInteractions();

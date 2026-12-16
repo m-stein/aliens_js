@@ -7,15 +7,17 @@ export class Victory extends MainMenu {
      * @param {import('jet/sprite_font.js').SpriteFont} titleFont
      * @param {import('jet/sprite_font.js').SpriteFont} scoreFont
      * @param {number} score
+     * @param {number} [ttacScore]
      */
-    constructor(rect, titleFont, scoreFont, score) {
+    constructor(rect, titleFont, scoreFont, score, ttacScore) {
         super(rect, titleFont);
         this._text = new EndScreenText(
             rect,
             titleFont,
             'Congratulations!',
             scoreFont,
-            score
+            score,
+            ttacScore
         );
     }
 
