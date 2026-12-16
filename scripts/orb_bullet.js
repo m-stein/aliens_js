@@ -1,12 +1,17 @@
+import { clamp } from 'jet/math.js';
+import { Rectangle } from 'jet/rectangle.js';
 import { Vector2 } from 'jet/vector_2.js';
 import { AlienBullet } from './alien_bullet.js';
 import { ORB_BULLET_LIFETIME_MS } from './parameters.js';
+
+const EDGE_MARKER_SIZE = 2;
+const EDGE_MARKER_MARGIN = 2;
 
 export class OrbBullet extends AlienBullet {
     /**
      * @param {{
      *   position: Vector2,
-     *   envRect: import('jet/rectangle.js').Rectangle,
+     *   envRect: Rectangle,
      *   image: import('jet/image_file.js').ImageFile,
      *   speed: number,
      *   turnSpeed: number,
@@ -38,6 +43,7 @@ export class OrbBullet extends AlienBullet {
             args.position.x - this._width / 2,
             args.position.y - this._height / 2
         );
+        this._envRect = args.envRect;
         this._getTargetPosition = args.getTargetPosition;
         this._movementSpeed = args.speed;
         this._turnSpeed = args.turnSpeed;
@@ -73,6 +79,44 @@ export class OrbBullet extends AlienBullet {
             Math.sin(this._heading) * this._movementSpeed
         );
         super.update(elapsedMs);
+    }
+
+    /**
+     * @param {import('jet/drawing_context.js').DrawingContext} drawingContext
+     */
+    draw(drawingContext) {
+        const { left, right, top, bottom } = this._envRect;
+        const x = drawingContext.position.x + this.position.x;
+        const y = drawingContext.position.y + this.position.y;
+        if (
+            x < right &&
+            x + this._width > left &&
+            y < bottom &&
+            y + this._height > top
+        ) {
+            super.draw(drawingContext);
+            return;
+        }
+
+        // Project the bullet's center onto the inset border, snapping to pixels.
+        const markerX = clamp(
+            Math.round(x + (this._width - EDGE_MARKER_SIZE) / 2),
+            left + EDGE_MARKER_MARGIN,
+            right - EDGE_MARKER_MARGIN - EDGE_MARKER_SIZE
+        );
+        const markerY = clamp(
+            Math.round(y + (this._height - EDGE_MARKER_SIZE) / 2),
+            top + EDGE_MARKER_MARGIN,
+            bottom - EDGE_MARKER_MARGIN - EDGE_MARKER_SIZE
+        );
+        drawingContext.drawRect(
+            new Rectangle(
+                new Vector2(markerX, markerY),
+                EDGE_MARKER_SIZE,
+                EDGE_MARKER_SIZE
+            ),
+            'red'
+        );
     }
 
     outOfSight() {
