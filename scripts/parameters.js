@@ -13,14 +13,14 @@ export const ORB_BULLET_LIFETIME_MS = 5000;
 
 /* Scoring */
 export const SCORE_PER_ALIEN = 6;
-export const SCORE_BONUS_INCR_PER_ALIEN = 4;
-export const SCORE_PER_ORB = 6;
+export const SCORE_BONUS_INCR_PER_ALIEN = 2;
+export const SCORE_PER_ORB = 24;
 export const SCORE_BONUS_INCR_PER_ORB = 4;
 export const SCORE_PER_TURRET = 18;
-export const SCORE_BONUS_INCR_PER_TURRET = 12;
-export const SCORE_PER_BOSS_0 = 500;
-export const SCORE_BONUS_DECR_PER_MISS = 2;
-export const SCORE_BONUS_DIV_PER_DEATH = 2;
+export const SCORE_BONUS_INCR_PER_TURRET = 6;
+export const SCORE_PER_BOSS_0 = 1000;
+export const SCORE_BONUS_DECR_PER_MISS = 1;
+export const SCORE_BONUS_DIV_PER_DEATH = 1.5;
 
 /* Font */
 export const FONT_LINE_HEIGHT = 11;
